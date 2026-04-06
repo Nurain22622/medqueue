@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedQueue — UMK Health Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════
+   DESIGN TOKENS — Soft Blue & Purple palette
+═══════════════════════════════════════════════════ */
+:root {
+  /* Core palette */
+  --blue-50: #EFF6FF; --blue-100: #DBEAFE; --blue-200: #BFDBFE;
+  --blue-400: #60A5FA; --blue-500: #3B82F6; --blue-600: #2563EB; --blue-700: #1D4ED8;
+  --purple-50: #F5F3FF; --purple-100: #EDE9FE; --purple-200: #DDD6FE;
+  --purple-400: #A78BFA; --purple-500: #8B5CF6; --purple-600: #7C3AED; --purple-700: #6D28D9;
+  --indigo-400: #818CF8; --indigo-500: #6366F1;
+  --teal-400: #2DD4BF; --teal-500: #14B8A6;
+  --emerald-400: #34D399; --emerald-500: #10B981;
+  --amber-400: #FBBF24; --amber-500: #F59E0B;
+  --rose-400: #FB7185; --rose-500: #F43F5E;
+
+  /* Light mode (Patient App) */
+  --bg: #F8F9FF;
+  --bg2: #EEEFFE;
+  --surface: #FFFFFF;
+  --surface2: #F1F4FD;
+  --border: rgba(99,102,241,0.1);
+  --border2: rgba(99,102,241,0.2);
+  --text: #1E1B4B;
+  --text2: #4C4887;
+  --text3: #8B8BB0;
+  --accent: #6366F1;
+  --accent2: #8B5CF6;
+  --accent-glow: rgba(99,102,241,0.18);
+
+  /* Dark mode (Admin) */
+  --dark-bg: #0A0B1A;
+  --dark-bg2: #0F1128;
+  --dark-surface: #141630;
+  --dark-surface2: #1A1E40;
+  --dark-border: rgba(99,102,241,0.15);
+  --dark-border2: rgba(99,102,241,0.3);
+  --dark-text: #E2E8F8;
+  --dark-text2: #94A3CB;
+  --dark-text3: #4A5680;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 24px;
+  --shadow: 0 4px 24px rgba(99,102,241,0.08);
+  --shadow-md: 0 8px 40px rgba(99,102,241,0.14);
+  --shadow-glow: 0 0 32px rgba(99,102,241,0.25);
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+button, input, select, textarea { font-family: inherit; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+
+/* ── SCREEN SYSTEM ── */
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* ══════════════════════════════════════════════════
+   SPLASH / CAMPUS SELECT
+══════════════════════════════════════════════════ */
+#screen-splash {
+  background: radial-gradient(ellipse at 20% 50%, rgba(99,102,241,0.15) 0%, transparent 50%),
+              radial-gradient(ellipse at 80% 20%, rgba(139,92,246,0.12) 0%, transparent 50%),
+              linear-gradient(160deg, #0A0B1A 0%, #0F1128 40%, #141630 100%);
+  align-items: center; justify-content: center; padding: 2rem; position: relative; overflow: hidden;
+}
+.splash-orb {
+  position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none;
+}
+.splash-orb-1 { width: 300px; height: 300px; background: rgba(99,102,241,0.12); top: -80px; right: -60px; }
+.splash-orb-2 { width: 200px; height: 200px; background: rgba(139,92,246,0.1); bottom: 60px; left: -40px; }
+.splash-content { position: relative; z-index: 1; width: 100%; max-width: 400px; }
+
+.umk-logo {
+  width: 72px; height: 72px; margin: 0 auto 16px; display: block;
+  filter: drop-shadow(0 0 20px rgba(99,102,241,0.4));
+}
+.splash-eyebrow { font-size: 10px; letter-spacing: 0.2em; color: rgba(255,255,255,0.4); text-transform: uppercase; text-align: center; margin-bottom: 8px; }
+.splash-title { font-size: 42px; font-weight: 800; text-align: center; line-height: 1;
+  background: linear-gradient(135deg, #A5B4FC 0%, #C4B5FD 50%, #93C5FD 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 6px;
+}
+.splash-sub { font-size: 13px; color: rgba(255,255,255,0.45); text-align: center; margin-bottom: 2.5rem; }
+
+.campus-section-label { font-size: 10px; letter-spacing: 0.15em; color: rgba(255,255,255,0.35); text-transform: uppercase; margin-bottom: 12px; }
+.campus-cards { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.campus-card {
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius); padding: 14px 16px; cursor: pointer;
+  transition: var(--transition); position: relative; overflow: hidden;
+}
+.campus-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(139,92,246,0.1));
+  opacity: 0; transition: opacity 0.2s;
+}
+.campus-card:hover::before, .campus-card.selected::before { opacity: 1; }
+.campus-card.selected { border-color: rgba(99,102,241,0.5); }
+.campus-card-icon { width: 38px; height: 38px; border-radius: 10px; background: rgba(99,102,241,0.15); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; position: relative; z-index: 1; }
+.campus-card-info { flex: 1; position: relative; z-index: 1; }
+.campus-card-name { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.9); }
+.campus-card-loc { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 1px; }
+.campus-card-check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; transition: var(--transition); position: relative; z-index: 1; flex-shrink: 0; }
+.campus-card.selected .campus-card-check { background: var(--indigo-500); border-color: var(--indigo-500); }
+.campus-card-check-mark { display: none; width: 8px; height: 8px; background: white; border-radius: 50%; }
+.campus-card.selected .campus-card-check-mark { display: block; }
+
+.btn-splash {
+  width: 100%; padding: 15px; border: none; border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--indigo-500), var(--purple-600));
+  color: white; font-size: 15px; font-weight: 700; cursor: pointer;
+  transition: var(--transition); box-shadow: 0 8px 32px rgba(99,102,241,0.35);
+  letter-spacing: 0.01em;
+}
+.btn-splash:hover { transform: translateY(-1px); box-shadow: 0 12px 40px rgba(99,102,241,0.45); }
+.btn-splash:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+.splash-footer { font-size: 10px; color: rgba(255,255,255,0.2); text-align: center; margin-top: 1.5rem; }
+
+/* ══════════════════════════════════════════════════
+   LOGIN / AUTH SCREENS
+══════════════════════════════════════════════════ */
+#screen-login, #screen-forgot {
+  background: radial-gradient(ellipse at 30% 40%, rgba(99,102,241,0.12) 0%, transparent 55%),
+              radial-gradient(ellipse at 75% 70%, rgba(139,92,246,0.1) 0%, transparent 50%),
+              linear-gradient(160deg, #0A0B1A 0%, #0F1128 100%);
+  align-items: center; justify-content: center; padding: 2rem; position: relative;
+}
+.auth-box {
+  background: rgba(255,255,255,0.035);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-lg);
+  padding: 2.25rem 2rem;
+  width: 100%; max-width: 400px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+}
+.auth-back {
+  position: fixed; top: 1.25rem; left: 1.25rem;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 50%; width: 38px; height: 38px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(255,255,255,0.7); font-size: 16px; transition: var(--transition); z-index: 10;
+}
+.auth-back:hover { background: rgba(99,102,241,0.2); }
+.auth-logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1.75rem; }
+.auth-logo-mini { width: 36px; height: 36px; }
+.auth-logo-text { font-size: 20px; font-weight: 800; background: linear-gradient(135deg, #A5B4FC, #C4B5FD); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.auth-logo-campus { font-size: 10px; color: rgba(255,255,255,0.35); margin-top: -2px; letter-spacing: 0.05em; }
+.auth-title { font-size: 22px; font-weight: 800; color: rgba(255,255,255,0.95); margin-bottom: 4px; }
+.auth-sub { font-size: 13px; color: rgba(255,255,255,0.4); margin-bottom: 1.5rem; }
+
+.role-tabs { display: flex; background: rgba(255,255,255,0.04); border-radius: var(--radius-sm); padding: 3px; gap: 2px; margin-bottom: 1.5rem; }
+.role-tab { flex: 1; padding: 8px 4px; text-align: center; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; color: rgba(255,255,255,0.35); transition: var(--transition); border: none; background: none; }
+.role-tab.active { background: linear-gradient(135deg, rgba(99,102,241,0.6), rgba(139,92,246,0.5)); color: white; box-shadow: 0 2px 12px rgba(99,102,241,0.3); }
+
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: rgba(255,255,255,0.45); text-transform: uppercase; margin-bottom: 6px; }
+.field input, .field select {
+  width: 100%; padding: 12px 14px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-sm); color: rgba(255,255,255,0.9);
+  font-size: 14px; outline: none; transition: var(--transition);
+}
+.field input:focus, .field select:focus { border-color: rgba(99,102,241,0.6); background: rgba(99,102,241,0.08); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+.field input::placeholder { color: rgba(255,255,255,0.25); }
+.field select option { background: #1A1E40; }
+
+.btn-auth {
+  width: 100%; padding: 13px; border: none; border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--indigo-500), var(--purple-600));
+  color: white; font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: var(--transition); box-shadow: 0 6px 24px rgba(99,102,241,0.35);
+  margin-top: 0.5rem;
+}
+.btn-auth:hover { transform: translateY(-1px); box-shadow: 0 10px 32px rgba(99,102,241,0.45); }
+.auth-link { text-align: center; margin-top: 1rem; font-size: 12px; color: rgba(255,255,255,0.35); }
+.auth-link a { color: #A5B4FC; cursor: pointer; text-decoration: none; }
+.auth-link a:hover { color: white; }
+.forgot-success { text-align: center; padding: 1.5rem 0; }
+.forgot-success .success-icon { font-size: 48px; margin-bottom: 12px; }
+.forgot-success h3 { color: rgba(255,255,255,0.9); font-size: 18px; margin-bottom: 8px; }
+.forgot-success p { font-size: 13px; color: rgba(255,255,255,0.45); line-height: 1.6; }
+
+/* ══════════════════════════════════════════════════
+   PATIENT APP SHELL
+══════════════════════════════════════════════════ */
+#screen-app { background: var(--bg); flex-direction: column; }
+
+/* Top bar */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 1.1rem;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 200;
+  box-shadow: 0 1px 20px rgba(99,102,241,0.06);
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; }
+.topbar-wordmark { font-size: 17px; font-weight: 800; background: linear-gradient(135deg, var(--indigo-500), var(--purple-500)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.topbar-campus-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--purple-100); color: var(--purple-600);
+  font-size: 10px; font-weight: 700; padding: 3px 9px;
+  border-radius: 20px; cursor: pointer; letter-spacing: 0.03em;
+  transition: var(--transition);
+}
+.topbar-campus-pill:hover { background: var(--purple-200); }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.xp-pill {
+  background: linear-gradient(135deg, var(--blue-100), var(--purple-100));
+  color: var(--purple-600); font-size: 11px; font-weight: 700;
+  padding: 4px 10px; border-radius: 20px;
+}
+.notif-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: none;
+  background: var(--surface2); cursor: pointer; display: flex;
+  align-items: center; justify-content: center; font-size: 16px;
+  position: relative; transition: var(--transition);
+}
+.notif-btn:hover { background: var(--purple-100); }
+.notif-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; background: var(--rose-400); border-radius: 50%; border: 2px solid white; }
+.avatar-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--indigo-400), var(--purple-500));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: white; cursor: pointer;
+}
+
+/* Bottom nav */
+.bottom-nav {
+  background: var(--surface); border-top: 1px solid var(--border);
+  display: flex; position: sticky; bottom: 0; z-index: 200;
+  box-shadow: 0 -4px 24px rgba(99,102,241,0.06);
+}
+.nav-btn {
+  flex: 1; padding: 10px 4px 8px; border: none; background: none;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: var(--text3); font-size: 9px; font-weight: 600;
+  cursor: pointer; transition: var(--transition); letter-spacing: 0.04em; text-transform: uppercase;
+}
+.nav-btn.active { color: var(--indigo-500); }
+.nav-icon { font-size: 20px; line-height: 1; transition: var(--transition); }
+.nav-btn.active .nav-icon { filter: drop-shadow(0 0 6px rgba(99,102,241,0.4)); }
+.main-content { flex: 1; padding: 1.1rem; max-width: 500px; margin: 0 auto; width: 100%; padding-bottom: 2rem; }
+
+/* Pages */
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.page-title { font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 1.25rem; letter-spacing: -0.5px; }
+
+/* Cards */
+.card {
+  background: var(--surface); border-radius: var(--radius);
+  border: 1px solid var(--border); padding: 1.25rem;
+  margin-bottom: 1rem; box-shadow: var(--shadow);
+}
+.card-glass {
+  background: linear-gradient(135deg, rgba(99,102,241,0.06), rgba(139,92,246,0.04));
+  border: 1px solid var(--border2);
+}
+.section-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+  color: var(--text3); text-transform: uppercase; margin-bottom: 0.85rem;
+}
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.divider { height: 1px; background: var(--border); margin: 1rem 0; }
+
+/* Buttons */
+.btn-primary {
+  padding: 12px 20px; background: linear-gradient(135deg, var(--indigo-500), var(--purple-600));
+  color: white; border: none; border-radius: var(--radius-sm);
+  font-size: 14px; font-weight: 700; cursor: pointer; transition: var(--transition);
+  box-shadow: 0 4px 20px rgba(99,102,241,0.3);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(99,102,241,0.4); }
+.btn-primary.full { width: 100%; text-align: center; }
+.btn-outline {
+  padding: 11px 16px; border: 1.5px solid var(--border2);
+  background: white; color: var(--text2); border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; cursor: pointer; transition: var(--transition);
+}
+.btn-outline:hover { border-color: var(--indigo-400); color: var(--indigo-600); }
+.btn-outline.full { width: 100%; }
+.btn-danger {
+  padding: 11px 16px; border: 1.5px solid rgba(244,63,94,0.2);
+  background: rgba(244,63,94,0.05); color: var(--rose-500);
+  border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: var(--transition);
+}
+.btn-danger:hover { background: rgba(244,63,94,0.1); }
+.btn-danger.full { width: 100%; }
+
+/* Badges/chips */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px;
+}
+.chip-blue { background: var(--blue-100); color: var(--blue-700); }
+.chip-purple { background: var(--purple-100); color: var(--purple-700); }
+.chip-green { background: #DCFCE7; color: #15803D; }
+.chip-amber { background: #FEF9C3; color: #92400E; }
+.chip-rose { background: #FEE2E2; color: #B91C1C; }
+
+/* ── HOME PAGE ── */
+.hero-queue-card {
+  background: linear-gradient(135deg, #3730A3 0%, #5B21B6 50%, #4C1D95 100%);
+  border-radius: var(--radius-lg); padding: 1.75rem;
+  position: relative; overflow: hidden; margin-bottom: 1rem;
+  box-shadow: 0 8px 40px rgba(99,102,241,0.35);
+}
+.hero-queue-card::before {
+  content: ''; position: absolute;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: rgba(255,255,255,0.05); top: -60px; right: -40px;
+}
+.hero-queue-card::after {
+  content: ''; position: absolute;
+  width: 120px; height: 120px; border-radius: 50%;
+  background: rgba(255,255,255,0.04); bottom: -30px; left: 20px;
+}
+.hero-label { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.55); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+.hero-queue-num { font-family: 'JetBrains Mono', monospace; font-size: 72px; font-weight: 700; color: white; line-height: 1; margin-bottom: 4px; letter-spacing: -2px; }
+.hero-queue-sub { font-size: 13px; color: rgba(255,255,255,0.65); margin-bottom: 1.5rem; }
+.hero-metrics { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.hero-metric { background: rgba(255,255,255,0.1); border-radius: 10px; padding: 10px; text-align: center; }
+.hero-metric-val { font-size: 18px; font-weight: 800; color: white; line-height: 1; }
+.hero-metric-label { font-size: 9px; color: rgba(255,255,255,0.55); margin-top: 3px; letter-spacing: 0.06em; text-transform: uppercase; }
+.hero-progress { height: 4px; background: rgba(255,255,255,0.15); border-radius: 20px; margin-bottom: 12px; overflow: hidden; }
+.hero-progress-fill { height: 100%; background: linear-gradient(90deg, #A5B4FC, #C4B5FD); border-radius: 20px; width: 35%; animation: progressPulse 3s ease-in-out infinite; }
+@keyframes progressPulse { 0%,100% { opacity: 0.8; } 50% { opacity: 1; } }
+
+/* LIVE badge */
+.live-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(52,211,153,0.15); border: 1px solid rgba(52,211,153,0.3);
+  color: #34D399; font-size: 10px; font-weight: 700;
+  padding: 3px 8px; border-radius: 20px; margin-bottom: 1rem;
+  letter-spacing: 0.06em;
+}
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: #34D399; animation: livePulse 1.2s ease-in-out infinite; }
+@keyframes livePulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.7); } }
+
+/* Streak card */
+.streak-card {
+  background: linear-gradient(135deg, var(--blue-600), var(--indigo-500), var(--purple-600));
+  border-radius: var(--radius); padding: 1.25rem; color: white; margin-bottom: 1rem;
+  position: relative; overflow: hidden;
+}
+.streak-card::before { content: ''; position: absolute; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,0.05); top: -50px; right: -30px; }
+.streak-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.streak-title { font-size: 16px; font-weight: 800; margin-bottom: 2px; }
+.streak-sub { font-size: 12px; opacity: 0.75; }
+.streak-fire { font-size: 32px; }
+.streak-days { display: flex; gap: 5px; margin-top: 14px; }
+.streak-day { flex: 1; border-radius: 8px; padding: 6px 2px; text-align: center; background: rgba(255,255,255,0.1); }
+.streak-day.done { background: rgba(255,255,255,0.28); }
+.streak-day.today { background: rgba(255,255,255,0.18); outline: 2px solid rgba(255,255,255,0.5); }
+.streak-day.off { background: rgba(255,255,255,0.04); opacity: 0.4; }
+.sd-check { font-size: 11px; font-weight: 700; color: white; }
+.sd-lbl { font-size: 8px; color: rgba(255,255,255,0.6); display: block; margin-top: 2px; font-weight: 600; letter-spacing: 0.05em; }
+
+/* Stats grid */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+.stat-card {
+  background: var(--surface); border-radius: var(--radius);
+  border: 1px solid var(--border); padding: 1rem;
+  box-shadow: var(--shadow);
+}
+.stat-label { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: var(--text3); text-transform: uppercase; margin-bottom: 5px; }
+.stat-val { font-size: 26px; font-weight: 800; font-family: 'JetBrains Mono', monospace; line-height: 1; }
+.stat-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+/* Quick actions */
+.qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+.qa-card {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 1rem; cursor: pointer;
+  transition: var(--transition); text-align: left;
+}
+.qa-card:hover { border-color: var(--indigo-300); background: var(--blue-50); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.qa-icon-wrap { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 8px; }
+.qa-label { font-size: 13px; font-weight: 700; color: var(--text); }
+.qa-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* Notification items */
+.notif-list { padding: 0; }
+.notif-item { display: flex; gap: 12px; align-items: flex-start; padding: 1rem; border-bottom: 1px solid var(--border); }
+.notif-item:last-child { border-bottom: none; }
+.notif-indicator { width: 8px; height: 8px; border-radius: 50%; background: var(--indigo-400); margin-top: 5px; flex-shrink: 0; }
+.notif-indicator.read { background: var(--border2); }
+.notif-text { font-size: 13px; color: var(--text); line-height: 1.5; flex: 1; }
+.notif-time { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ── QUEUE PAGE ── */
+.queue-number-big { font-family: 'JetBrains Mono', monospace; font-size: 80px; font-weight: 700; line-height: 1; letter-spacing: -3px; background: linear-gradient(135deg, var(--indigo-500), var(--purple-500)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.queue-status-text { font-size: 14px; color: var(--text2); margin-top: 4px; margin-bottom: 1.25rem; }
+.queue-metrics { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+.queue-metric { background: var(--surface2); border-radius: var(--radius-sm); padding: 10px; text-align: center; border: 1px solid var(--border); }
+.qm-val { font-size: 17px; font-weight: 800; color: var(--text); font-family: 'JetBrains Mono', monospace; }
+.qm-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; font-weight: 600; }
+.queue-progress { height: 8px; background: var(--surface2); border-radius: 20px; overflow: hidden; margin-bottom: 10px; border: 1px solid var(--border); }
+.queue-progress-fill { height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--blue-400), var(--indigo-500), var(--purple-500)); width: 35%; }
+.queue-board { background: var(--surface2); border-radius: var(--radius); padding: 1rem; border: 1px solid var(--border); margin-bottom: 1rem; }
+.qb-row { display: flex; align-items: center; justify-content: space-between; }
+.qb-serving { font-family: 'JetBrains Mono', monospace; font-size: 32px; font-weight: 700; color: var(--teal-500); }
+.qb-label { font-size: 11px; color: var(--text3); font-weight: 600; }
+.qb-next { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.qb-chip { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+/* ── APPOINTMENTS ── */
+.appt-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; display: flex; gap: 14px; align-items: flex-start; margin-bottom: 10px; box-shadow: var(--shadow); }
+.appt-date { background: linear-gradient(135deg, var(--blue-50), var(--purple-50)); border-radius: var(--radius-sm); padding: 8px 10px; text-align: center; min-width: 52px; border: 1px solid var(--border); }
+.appt-month { font-size: 9px; font-weight: 700; color: var(--indigo-500); text-transform: uppercase; letter-spacing: 0.08em; }
+.appt-day { font-size: 24px; font-weight: 800; color: var(--indigo-600); line-height: 1; }
+.appt-info { flex: 1; }
+.appt-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.appt-meta { font-size: 12px; color: var(--text2); }
+.time-slots { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; margin: 6px 0; }
+.slot { padding: 8px 4px; text-align: center; border: 1.5px solid var(--border2); border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; cursor: pointer; background: white; transition: var(--transition); color: var(--text2); }
+.slot:hover { border-color: var(--indigo-400); color: var(--indigo-600); background: var(--blue-50); }
+.slot.selected { background: linear-gradient(135deg, var(--indigo-500), var(--purple-600)); color: white; border-color: transparent; box-shadow: 0 4px 12px rgba(99,102,241,0.3); }
+.slot.taken { background: var(--surface2); color: var(--text3); cursor: not-allowed; border-color: var(--border); }
+
+/* ── MISSIONS ── */
+.mission-item { display: flex; align-items: center; gap: 12px; padding: 1rem; border-bottom: 1px solid var(--border); }
+.mission-item:last-child { border-bottom: none; }
+.mission-ico { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.mission-body { flex: 1; }
+.mission-title { font-size: 13px; font-weight: 700; color: var(--text); }
+.mission-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.mini-bar { height: 4px; background: var(--surface2); border-radius: 20px; margin-top: 5px; overflow: hidden; }
+.mini-fill { height: 100%; border-radius: 20px; }
+.mission-item.done .mission-title { text-decoration: line-through; color: var(--text3); }
+.check-badge { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, var(--teal-400), var(--emerald-500)); display: flex; align-items: center; justify-content: center; font-size: 12px; color: white; flex-shrink: 0; }
+.xp-badge { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 20px; background: linear-gradient(135deg, var(--blue-100), var(--purple-100)); color: var(--purple-700); white-space: nowrap; }
+
+/* ── BADGES ── */
+.badges-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.badge-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; text-align: center; background: var(--surface); box-shadow: var(--shadow); cursor: pointer; transition: var(--transition); }
+.badge-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--indigo-200); }
+.badge-card.locked { opacity: 0.45; filter: grayscale(0.6); }
+.badge-emoji { font-size: 28px; margin-bottom: 6px; }
+.badge-name { font-size: 11px; font-weight: 700; color: var(--text); }
+.badge-xp { font-size: 10px; color: var(--purple-600); margin-top: 3px; font-weight: 700; }
+
+/* ── PROFILE ── */
+.profile-hero { text-align: center; padding: 1.5rem 0 1rem; }
+.profile-av { width: 76px; height: 76px; border-radius: 50%; background: linear-gradient(135deg, var(--indigo-400), var(--purple-500)); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: white; margin: 0 auto 12px; box-shadow: 0 8px 24px rgba(99,102,241,0.3); }
+.profile-name { font-size: 20px; font-weight: 800; color: var(--text); }
+.profile-role { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.profile-campus-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--purple-100); color: var(--purple-600); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; margin-top: 8px; cursor: pointer; }
+.level-bar-wrap { margin: 1rem 0; }
+.level-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+.level-labels span:last-child { font-weight: 700; color: var(--indigo-600); }
+.level-bar { height: 10px; background: var(--surface2); border-radius: 20px; overflow: hidden; border: 1px solid var(--border); }
+.level-fill { height: 100%; background: linear-gradient(90deg, var(--blue-400), var(--indigo-500), var(--purple-500)); border-radius: 20px; }
+.profile-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 1rem; }
+.pstat { background: var(--surface2); border-radius: var(--radius-sm); padding: 10px; text-align: center; border: 1px solid var(--border); }
+.pstat-val { font-size: 20px; font-weight: 800; color: var(--indigo-600); }
+.pstat-lbl { font-size: 10px; color: var(--text3); margin-top: 2px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.lb-list { display: flex; flex-direction: column; gap: 6px; }
+.lb-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); transition: var(--transition); }
+.lb-row.me { background: linear-gradient(135deg, var(--blue-50), var(--purple-50)); border-color: var(--indigo-200); }
+.lb-rank { font-size: 13px; font-weight: 800; width: 24px; text-align: center; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+.lb-rank.gold { color: #CA8A04; }
+.lb-rank.silver { color: #6B7280; }
+.lb-rank.bronze { color: #92400E; }
+.lb-av { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+.lb-name { flex: 1; font-size: 13px; font-weight: 600; color: var(--text); }
+.lb-pts { font-size: 12px; color: var(--text3); font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+/* ── MODALS ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 500; display: none; align-items: flex-end; justify-content: center; padding: 1rem; backdrop-filter: blur(4px); }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border-radius: 24px 24px 18px 18px; padding: 1.5rem; width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto; animation: modalUp 0.28s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes modalUp { from { transform: translateY(60px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal-handle { width: 40px; height: 4px; background: var(--border2); border-radius: 20px; margin: -0.5rem auto 1.25rem; }
+.modal-title { font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 1.25rem; }
+.modal-campus-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.25rem; }
+.modal-campus-item { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border: 1.5px solid var(--border2); border-radius: var(--radius); cursor: pointer; transition: var(--transition); }
+.modal-campus-item:hover { border-color: var(--indigo-300); background: var(--blue-50); }
+.modal-campus-item.selected { border-color: var(--indigo-400); background: linear-gradient(135deg, var(--blue-50), var(--purple-50)); }
+.modal-campus-icon { font-size: 20px; }
+.modal-campus-name { font-size: 14px; font-weight: 700; color: var(--text); flex: 1; }
+.modal-campus-loc { font-size: 11px; color: var(--text3); }
+.modal-check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 11px; transition: var(--transition); }
+.modal-campus-item.selected .modal-check { background: var(--indigo-500); border-color: var(--indigo-500); color: white; }
+
+/* Light fields (for modals) */
+.field-light { margin-bottom: 0.9rem; }
+.field-light label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--text3); text-transform: uppercase; margin-bottom: 5px; }
+.field-light input, .field-light select {
+  width: 100%; padding: 11px 13px;
+  border: 1.5px solid var(--border2); border-radius: var(--radius-sm);
+  color: var(--text); font-size: 14px; outline: none; background: var(--surface2);
+  transition: var(--transition);
+}
+.field-light input:focus, .field-light select:focus { border-color: var(--indigo-400); background: var(--blue-50); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+.field-light select option { background: white; }
+
+/* QR code placeholder */
+.qr-placeholder { width: 160px; height: 160px; margin: 1rem auto; border: 2px solid var(--border2); border-radius: var(--radius); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--surface2); }
+.qr-placeholder .qr-icon { font-size: 64px; }
+.qr-placeholder p { font-size: 11px; color: var(--text3); font-weight: 600; }
+
+/* Toast */
+.toast-popup { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: var(--text); color: white; padding: 11px 20px; border-radius: 20px; font-size: 13px; font-weight: 600; z-index: 900; opacity: 0; pointer-events: none; transition: opacity 0.28s; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+.toast-popup.show { opacity: 1; }
+
+/* Weekend closed banner */
+.closed-banner { background: linear-gradient(135deg, #2D1B00, #4A2D00); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem; display: flex; gap: 12px; align-items: flex-start; border: 1px solid rgba(251,191,36,0.2); }
+.closed-banner-icon { font-size: 24px; flex-shrink: 0; }
+.closed-banner h4 { font-size: 14px; color: #FDE68A; font-weight: 800; margin-bottom: 2px; }
+.closed-banner p { font-size: 12px; color: rgba(253,230,138,0.65); }
+
+/* Smart predict card */
+.predict-card { background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(139,92,246,0.06)); border: 1px solid var(--border2); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; }
+.predict-times { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.predict-slot { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; border: 1px solid; }
+.predict-low { background: #DCFCE7; color: #15803D; border-color: #BBF7D0; }
+.predict-med { background: #FEF9C3; color: #854D0E; border-color: #FEF08A; }
+.predict-high { background: #FEE2E2; color: #B91C1C; border-color: #FECACA; }
+
+/* RX */
+.rx-item { border-bottom: 1px solid var(--border); padding: 1rem 0; }
+.rx-item:last-child { border-bottom: none; }
+.rx-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.rx-meta { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+.rx-done { font-size: 12px; color: var(--teal-500); font-weight: 700; }
+.rx-collect { font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--indigo-400); color: var(--indigo-600); background: white; cursor: pointer; font-weight: 700; transition: var(--transition); }
+.rx-collect:hover { background: var(--indigo-500); color: white; border-color: transparent; }
+
+/* ══════════════════════════════════════════════════
+   ADMIN DASHBOARD
+══════════════════════════════════════════════════ */
+#screen-admin {
+  background: var(--dark-bg);
+  flex-direction: row;
+  min-height: 100vh;
+}
+.admin-sidebar {
+  width: 220px; background: var(--dark-surface); border-right: 1px solid var(--dark-border);
+  padding: 1.5rem 1rem; display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; height: 100vh; z-index: 100;
+  transition: var(--transition);
+}
+.admin-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; }
+.admin-logo-text { font-size: 17px; font-weight: 800; background: linear-gradient(135deg, #A5B4FC, #C4B5FD); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.admin-logo-badge { font-size: 9px; background: rgba(99,102,241,0.2); color: #A5B4FC; padding: 2px 6px; border-radius: 4px; font-weight: 700; letter-spacing: 0.05em; margin-top: 1px; display: block; }
+.admin-campus-select { background: var(--dark-bg2); border: 1px solid var(--dark-border); border-radius: 8px; padding: 6px 10px; color: var(--dark-text2); font-size: 11px; font-family: inherit; width: 100%; margin-bottom: 1.5rem; cursor: pointer; outline: none; }
+.admin-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.admin-nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--dark-text3); transition: var(--transition); border: none; background: none; width: 100%; text-align: left; }
+.admin-nav-item:hover { background: rgba(99,102,241,0.1); color: var(--dark-text2); }
+.admin-nav-item.active { background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(139,92,246,0.15)); color: #A5B4FC; }
+.admin-nav-icon { font-size: 17px; }
+.admin-logout { margin-top: auto; }
+
+.admin-main { margin-left: 220px; flex: 1; padding: 1.5rem; overflow-y: auto; min-height: 100vh; }
+.admin-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.admin-page-title { font-size: 22px; font-weight: 800; color: var(--dark-text); }
+.admin-topbar-right { display: flex; align-items: center; gap: 10px; }
+.admin-live-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.25); color: #34D399; font-size: 10px; font-weight: 700; padding: 5px 10px; border-radius: 20px; letter-spacing: 0.06em; }
+
+/* Admin panels */
+.admin-page { display: none; }
+.admin-page.active { display: block; animation: fadeIn 0.2s ease; }
+
+.admin-stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 1.5rem; }
+.admin-stat-card { background: var(--dark-surface); border: 1px solid var(--dark-border); border-radius: var(--radius); padding: 1.25rem; position: relative; overflow: hidden; }
+.admin-stat-card::before { content: ''; position: absolute; width: 80px; height: 80px; border-radius: 50%; top: -20px; right: -20px; opacity: 0.08; }
+.admin-stat-card.blue::before { background: var(--blue-400); }
+.admin-stat-card.purple::before { background: var(--purple-400); }
+.admin-stat-card.teal::before { background: var(--teal-400); }
+.admin-stat-card.amber::before { background: var(--amber-400); }
+.admin-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--dark-text3); text-transform: uppercase; margin-bottom: 8px; }
+.admin-stat-val { font-size: 32px; font-weight: 800; color: var(--dark-text); font-family: 'JetBrains Mono', monospace; line-height: 1; }
+.admin-stat-trend { font-size: 11px; margin-top: 6px; font-weight: 600; }
+.trend-up { color: var(--emerald-400); }
+.trend-down { color: var(--rose-400); }
+.trend-neutral { color: var(--dark-text3); }
+
+.admin-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+.admin-grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+.admin-card { background: var(--dark-surface); border: 1px solid var(--dark-border); border-radius: var(--radius); padding: 1.25rem; }
+.admin-card-title { font-size: 14px; font-weight: 700; color: var(--dark-text); margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; }
+.admin-card-sub { font-size: 11px; color: var(--dark-text3); }
+
+/* Queue management table */
+.queue-table { width: 100%; border-collapse: collapse; }
+.queue-table th { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: var(--dark-text3); text-transform: uppercase; padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--dark-border); }
+.queue-table td { padding: 10px 12px; font-size: 13px; color: var(--dark-text); border-bottom: 1px solid rgba(99,102,241,0.06); vertical-align: middle; }
+.queue-table tr:last-child td { border-bottom: none; }
+.queue-table tr:hover td { background: rgba(99,102,241,0.04); }
+.priority-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; letter-spacing: 0.04em; }
+.priority-normal { background: rgba(59,130,246,0.15); color: #60A5FA; }
+.priority-moderate { background: rgba(251,191,36,0.15); color: #FBBF24; }
+.priority-emergency { background: rgba(244,63,94,0.15); color: #FB7185; }
+.admin-action-btn { padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; transition: var(--transition); border: none; font-family: inherit; }
+.ab-call { background: rgba(99,102,241,0.2); color: #A5B4FC; }
+.ab-call:hover { background: rgba(99,102,241,0.35); }
+.ab-skip { background: rgba(255,255,255,0.05); color: var(--dark-text3); }
+.ab-skip:hover { background: rgba(255,255,255,0.1); }
+.ab-priority { background: rgba(244,63,94,0.15); color: #FB7185; }
+.ab-priority:hover { background: rgba(244,63,94,0.25); }
+
+/* Heatmap */
+.heatmap-grid { display: grid; grid-template-columns: 40px repeat(7,1fr); gap: 4px; }
+.heatmap-label { font-size: 9px; color: var(--dark-text3); display: flex; align-items: center; font-weight: 600; }
+.heatmap-col-label { font-size: 9px; color: var(--dark-text3); text-align: center; font-weight: 700; letter-spacing: 0.05em; padding-bottom: 4px; }
+.heatmap-cell { height: 28px; border-radius: 5px; transition: var(--transition); cursor: default; }
+.heat-0 { background: rgba(99,102,241,0.08); }
+.heat-1 { background: rgba(52,211,153,0.25); }
+.heat-2 { background: rgba(251,191,36,0.35); }
+.heat-3 { background: rgba(244,63,94,0.4); }
+.heatmap-legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 10px; color: var(--dark-text3); }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+/* Charts */
+.chart-wrap { position: relative; height: 200px; }
+
+/* Dark scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(99,102,241,0.4); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 1: SPLASH / CAMPUS SELECT
+══════════════════════════════════════════════════ -->
+<div id="screen-splash" class="screen active">
+  <div class="splash-orb splash-orb-1"></div>
+  <div class="splash-orb splash-orb-2"></div>
+  <div class="splash-content">
+
+    <svg class="umk-logo" viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#818CF8"/>
+          <stop offset="100%" stop-color="#A78BFA"/>
+        </linearGradient>
+      </defs>
+      <circle cx="36" cy="36" r="35" fill="rgba(99,102,241,0.15)" stroke="rgba(129,140,248,0.3)" stroke-width="1.5"/>
+      <path d="M36 9 L58 18 L58 42 Q58 58 36 65 Q14 58 14 42 L14 18 Z" fill="url(#lg1)" opacity="0.9"/>
+      <text x="36" y="44" font-family="sans-serif" font-size="13" font-weight="900" fill="white" text-anchor="middle" letter-spacing="2">UMK</text>
+      <text x="36" y="53" font-family="sans-serif" font-size="4.5" fill="rgba(255,255,255,0.6)" text-anchor="middle" letter-spacing="0.5">UNIVERSITI MALAYSIA KELANTAN</text>
+    </svg>
+
+    <div class="splash-eyebrow">Universiti Malaysia Kelantan</div>
+    <h1 class="splash-title">MedQueue</h1>
+    <p class="splash-sub">Smart Health Queue Management Platform</p>
+
+    <div class="campus-section-label">Select your campus to continue</div>
+    <div class="campus-cards">
+      <div class="campus-card" onclick="selectCampus('kota',this)">
+        <div class="campus-card-icon">🏙️</div>
+        <div class="campus-card-info">
+          <div class="campus-card-name">UMK Kampus Kota</div>
+          <div class="campus-card-loc">Jalan Kulim, Kota Bharu, Kelantan</div>
+        </div>
+        <div class="campus-card-check"><div class="campus-card-check-mark"></div></div>
+      </div>
+      <div class="campus-card" onclick="selectCampus('bachok',this)">
+        <div class="campus-card-icon">🌊</div>
+        <div class="campus-card-info">
+          <div class="campus-card-name">UMK Bachok</div>
+          <div class="campus-card-loc">Kampus Bachok, Kelantan</div>
+        </div>
+        <div class="campus-card-check"><div class="campus-card-check-mark"></div></div>
+      </div>
+      <div class="campus-card" onclick="selectCampus('jeli',this)">
+        <div class="campus-card-icon">🌿</div>
+        <div class="campus-card-info">
+          <div class="campus-card-name">UMK Kampus Jeli</div>
+          <div class="campus-card-loc">Jeli, Kelantan</div>
+        </div>
+        <div class="campus-card-check"><div class="campus-card-check-mark"></div></div>
+      </div>
+    </div>
+    <button class="btn-splash" id="btn-continue" disabled onclick="goToLogin()">Continue to Login →</button>
+    <div class="splash-footer">MedQueue v2.0 · UMK Health Services · 2026</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 2: LOGIN
+══════════════════════════════════════════════════ -->
+<div id="screen-login" class="screen">
+  <button class="auth-back" onclick="goScreen('screen-splash')">←</button>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:2rem;min-height:100vh">
+    <div class="auth-box">
+      <div class="auth-logo-row">
+        <svg class="auth-logo-mini" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="18" cy="18" r="17" fill="rgba(99,102,241,0.15)" stroke="rgba(129,140,248,0.3)" stroke-width="1"/>
+          <path d="M18 5 L30 10 L30 22 Q30 30 18 33 Q6 30 6 22 L6 10 Z" fill="url(#lg1)" opacity="0.9"/>
+          <text x="18" y="23" font-family="sans-serif" font-size="8" font-weight="900" fill="white" text-anchor="middle" letter-spacing="1">UMK</text>
+        </svg>
+        <div>
+          <div class="auth-logo-text">MedQueue</div>
+          <div class="auth-logo-campus" id="login-campus-sub">Select campus</div>
+        </div>
+      </div>
+      <h2 class="auth-title">Welcome back</h2>
+      <p class="auth-sub">Sign in to access your health queue</p>
+
+      <div class="role-tabs">
+        <button class="role-tab active" onclick="setRoleTab('student',this)">Student</button>
+        <button class="role-tab" onclick="setRoleTab('staff',this)">Staff</button>
+        <button class="role-tab" onclick="setRoleTab('admin',this)">Admin</button>
+      </div>
+
+      <div id="form-student">
+        <div class="field"><label>Matrix / Student ID</label><input type="text" placeholder="e.g. S12345"></div>
+        <div class="field"><label>Password</label><input type="password" placeholder="••••••••"></div>
+        <button class="btn-auth" onclick="doLogin('student')">Sign In as Student</button>
+        <div class="auth-link"><a onclick="goScreen('screen-forgot')">Forgot password?</a> · <a>Register</a></div>
+      </div>
+      <div id="form-staff" style="display:none">
+        <div class="field"><label>Staff ID</label><input type="text" placeholder="e.g. STF001"></div>
+        <div class="field"><label>Password</label><input type="password" placeholder="••••••••"></div>
+        <button class="btn-auth" onclick="doLogin('staff')">Sign In as Staff</button>
+        <div class="auth-link"><a onclick="goScreen('screen-forgot')">Forgot password?</a></div>
+      </div>
+      <div id="form-admin" style="display:none">
+        <div class="field"><label>Admin Email</label><input type="email" placeholder="admin@umk.edu.my"></div>
+        <div class="field"><label>Password</label><input type="password" placeholder="••••••••"></div>
+        <button class="btn-auth" onclick="doLogin('admin')">Sign In as Admin</button>
+        <div class="auth-link"><a onclick="goScreen('screen-forgot')">Forgot password?</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 3: FORGOT PASSWORD
+══════════════════════════════════════════════════ -->
+<div id="screen-forgot" class="screen">
+  <button class="auth-back" onclick="goScreen('screen-login')">←</button>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:2rem;min-height:100vh">
+    <div class="auth-box">
+      <h2 class="auth-title">Reset Password</h2>
+      <p class="auth-sub">Enter your email to receive a password reset link.</p>
+
+      <div id="forgot-form">
+        <div class="field"><label>Email Address</label><input type="email" placeholder="your.email@umk.edu.my" id="forgot-email"></div>
+        <div class="field">
+          <label>Account Type</label>
+          <select><option>Student</option><option>Staff</option><option>Admin</option></select>
+        </div>
+        <button class="btn-auth" onclick="doForgotPassword()">Send Reset Link →</button>
+        <div class="auth-link"><a onclick="goScreen('screen-login')">Back to login</a></div>
+      </div>
+      <div id="forgot-success" style="display:none" class="forgot-success">
+        <div class="success-icon">📧</div>
+        <h3>Check your email</h3>
+        <p>A password reset link has been sent to <strong id="forgot-email-display" style="color:#A5B4FC"></strong>. Link expires in 15 minutes.</p>
+        <div style="margin-top:1.5rem"><a onclick="goScreen('screen-login')" style="color:#A5B4FC;cursor:pointer;font-size:13px;font-weight:700">← Back to Login</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 4: PATIENT APP
+══════════════════════════════════════════════════ -->
+<div id="screen-app" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-wordmark">MedQueue</span>
+      <span class="topbar-campus-pill" id="topbar-campus" onclick="openModal('campus-modal')">📍 Kota</span>
+    </div>
+    <div class="topbar-right">
+      <span class="xp-pill">⚡ 680 XP</span>
+      <button class="notif-btn" onclick="goPage('notifications')">🔔<span class="notif-dot"></span></button>
+      <div class="avatar-btn" onclick="goPage('profile')">AH</div>
+    </div>
+  </div>
+
+  <div class="main-content">
+
+    <!-- ─── HOME ─── -->
+    <div id="page-home" class="page active">
+      <div class="live-badge"><div class="live-dot"></div>LIVE QUEUE</div>
+
+      <!-- Hero queue card -->
+      <div class="hero-queue-card">
+        <div class="hero-label">Your Queue Number</div>
+        <div class="hero-queue-num" id="home-queue-num">A102</div>
+        <div class="hero-queue-sub" id="home-queue-sub">4 patients ahead · Est. 12 min wait</div>
+        <div class="hero-progress"><div class="hero-progress-fill" id="home-progress"></div></div>
+        <div class="hero-metrics">
+          <div class="hero-metric"><div class="hero-metric-val" id="hm-wait">12m</div><div class="hero-metric-label">Wait Time</div></div>
+          <div class="hero-metric"><div class="hero-metric-val" id="hm-ahead">4</div><div class="hero-metric-label">Ahead</div></div>
+          <div class="hero-metric"><div class="hero-metric-val" id="hm-total">17</div><div class="hero-metric-label">In Queue</div></div>
+        </div>
+      </div>
+
+      <!-- Weekend closed -->
+      <div class="closed-banner" id="closed-banner" style="display:none">
+        <div class="closed-banner-icon">🏖️</div>
+        <div><h4>Clinic Closed</h4><p>Daily check-in is Sunday – Thursday only. See you soon!</p></div>
+      </div>
+
+      <!-- Streak card -->
+      <div class="streak-card">
+        <div class="streak-top">
+          <div>
+            <div class="streak-title" id="streak-title">🔥 5-Day Streak!</div>
+            <div class="streak-sub" id="streak-sub">Check in Sun–Thu to maintain</div>
+          </div>
+          <div class="streak-fire">🏃</div>
+        </div>
+        <div class="streak-days" id="streak-days"></div>
+      </div>
+
+      <!-- Smart predict -->
+      <div class="predict-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span style="font-size:13px;font-weight:700;color:var(--text)">🧠 Smart Visit Predictor</span>
+          <span style="font-size:10px;color:var(--text3)">Best times today</span>
+        </div>
+        <p style="font-size:12px;color:var(--text2)">Based on historical patterns at your campus:</p>
+        <div class="predict-times">
+          <span class="predict-slot predict-low">8:00–9:00 AM ✓</span>
+          <span class="predict-slot predict-low">12:30–1:30 PM ✓</span>
+          <span class="predict-slot predict-med">3:00–4:00 PM ~</span>
+          <span class="predict-slot predict-high">10:00–11:30 AM ✗</span>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Level</div><div class="stat-val" style="color:var(--indigo-500)">7</div><div class="stat-sub">Health Hero</div></div>
+        <div class="stat-card"><div class="stat-label">Missions</div><div class="stat-val" style="color:var(--teal-500)">3/5</div><div class="stat-sub">Today</div></div>
+        <div class="stat-card"><div class="stat-label">Badges</div><div class="stat-val" style="color:var(--amber-500)">8</div><div class="stat-sub">Earned</div></div>
+        <div class="stat-card"><div class="stat-label">Streak</div><div class="stat-val" style="color:var(--purple-500)">5🔥</div><div class="stat-sub">Clinic days</div></div>
+      </div>
+
+      <p class="section-label">Quick Actions</p>
+      <div class="qa-grid">
+        <div class="qa-card" onclick="goPage('queue')">
+          <div class="qa-icon-wrap" style="background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(99,102,241,0.1))">🏥</div>
+          <div class="qa-label">Join Queue</div><div class="qa-sub">+20 XP</div>
+        </div>
+        <div class="qa-card" onclick="openModal('book-modal')">
+          <div class="qa-icon-wrap" style="background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(99,102,241,0.1))">📅</div>
+          <div class="qa-label">Book Appt</div><div class="qa-sub">+50 XP</div>
+        </div>
+        <div class="qa-card" onclick="openModal('qr-modal')">
+          <div class="qa-icon-wrap" style="background:linear-gradient(135deg,rgba(20,184,166,0.1),rgba(52,211,153,0.1))">📷</div>
+          <div class="qa-label">QR Check-In</div><div class="qa-sub">Fast register</div>
+        </div>
+        <div class="qa-card" onclick="goPage('missions')">
+          <div class="qa-icon-wrap" style="background:linear-gradient(135deg,rgba(251,191,36,0.1),rgba(245,158,11,0.1))">🎯</div>
+          <div class="qa-label">Missions</div><div class="qa-sub">2 pending</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── QUEUE ─── -->
+    <div id="page-queue" class="page">
+      <h2 class="page-title">My Queue</h2>
+      <div class="card card-glass" style="margin-bottom:1rem">
+        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2);border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;color:var(--indigo-600);margin-bottom:0.75rem">⚡ +20 XP earned for joining digital queue</div>
+        <div class="queue-number-big" id="q-number">A102</div>
+        <div class="queue-status-text" id="q-status">4 patients ahead of you</div>
+        <div class="queue-metrics">
+          <div class="queue-metric"><div class="qm-val" id="qm-wait">12m</div><div class="qm-label">Est. Wait</div></div>
+          <div class="queue-metric"><div class="qm-val">10:22</div><div class="qm-label">Joined at</div></div>
+          <div class="queue-metric"><div class="qm-val" style="color:var(--teal-500)">+20</div><div class="qm-label">XP</div></div>
+        </div>
+        <div class="queue-progress"><div class="queue-progress-fill" id="q-progress" style="width:35%"></div></div>
+        <p style="font-size:12px;color:var(--text2);margin-bottom:1rem">We'll notify you when 2 patients remain — you can wait anywhere on campus.</p>
+      </div>
+      <p class="section-label">Live Queue Board</p>
+      <div class="queue-board card">
+        <div class="qb-row">
+          <div><div class="qb-label">NOW SERVING</div><div class="qb-serving" id="qb-serving">A098</div></div>
+          <div style="text-align:right"><div class="qb-label">IN QUEUE</div><div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--text)" id="qb-total">17</div></div>
+        </div>
+        <div class="qb-label" style="margin-top:10px;margin-bottom:6px">NEXT UP</div>
+        <div class="qb-next">
+          <span class="qb-chip" style="background:rgba(245,158,11,0.15);color:#D97706">A099</span>
+          <span class="qb-chip" style="background:rgba(99,102,241,0.08);color:var(--text2)">A100</span>
+          <span class="qb-chip" style="background:rgba(99,102,241,0.08);color:var(--text2)">A101</span>
+          <span class="qb-chip" style="background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.15));color:var(--indigo-600);border:1px solid rgba(99,102,241,0.3)">A102 ← You</span>
+        </div>
+      </div>
+      <div class="card" style="background:linear-gradient(135deg,rgba(244,63,94,0.05),rgba(251,113,133,0.03));border-color:rgba(244,63,94,0.15)">
+        <div style="font-size:13px;font-weight:700;color:var(--rose-500);margin-bottom:4px">🚨 Emergency Priority</div>
+        <p style="font-size:12px;color:var(--text2)">If you have a medical emergency, tap below to request emergency priority bypass.</p>
+        <button onclick="showToast('🚨 Emergency reported — clinic staff notified immediately')" style="margin-top:10px;padding:8px 16px;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.2);border-radius:8px;color:var(--rose-500);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Request Emergency Priority</button>
+      </div>
+      <button class="btn-outline full" style="margin-bottom:8px" onclick="showToast('📲 Reminder set — you\'ll be notified when 2 patients remain')">Set Notification Reminder</button>
+      <button class="btn-danger full" onclick="leaveQueue()">Leave Queue</button>
+    </div>
+
+    <!-- ─── APPOINTMENTS ─── -->
+    <div id="page-appointments" class="page">
+      <div class="flex-between" style="margin-bottom:1.25rem">
+        <h2 class="page-title" style="margin:0">Appointments</h2>
+        <button class="btn-primary" onclick="openModal('book-modal')">+ Book</button>
+      </div>
+      <p class="section-label">Upcoming</p>
+      <div class="appt-item">
+        <div class="appt-date"><div class="appt-month">APR</div><div class="appt-day">10</div></div>
+        <div class="appt-info"><div class="appt-title">General Consultation</div><div class="appt-meta">10:00 AM · Dr. Amirah Hassan</div><div class="appt-meta" style="margin-top:4px">Ref: MQ-2026-0041</div></div>
+        <span class="chip chip-green">Confirmed</span>
+      </div>
+      <div class="appt-item">
+        <div class="appt-date"><div class="appt-month">APR</div><div class="appt-day">17</div></div>
+        <div class="appt-info"><div class="appt-title">Follow-up Check</div><div class="appt-meta">2:30 PM · Dr. Rizal Mahmud</div></div>
+        <span class="chip chip-amber">Pending</span>
+      </div>
+      <div class="divider"></div>
+      <p class="section-label">Past Visits</p>
+      <div class="appt-item">
+        <div class="appt-date" style="background:var(--surface2)"><div class="appt-month" style="color:var(--text3)">MAR</div><div class="appt-day" style="color:var(--text2)">28</div></div>
+        <div class="appt-info"><div class="appt-title" style="color:var(--text2)">Fever / MC</div><div class="appt-meta">Dr. Amirah Hassan · Completed</div></div>
+        <span class="chip" style="background:var(--surface2);color:var(--text3)">Done</span>
+      </div>
+    </div>
+
+    <!-- ─── MISSIONS ─── -->
+    <div id="page-missions" class="page">
+      <h2 class="page-title">Daily Missions</h2>
+      <div class="card card-glass" style="display:flex;align-items:center;gap:12px;padding:1rem">
+        <div style="font-size:24px">🎯</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:700">3 of 5 complete</div><div class="mini-bar" style="margin-top:5px"><div class="mini-fill" style="width:60%;background:linear-gradient(90deg,var(--blue-400),var(--purple-500))"></div></div></div>
+        <div style="font-size:14px;font-weight:800;color:var(--indigo-600)">+140 XP</div>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="mission-item done">
+          <div class="mission-ico" style="background:rgba(20,184,166,0.1)">📅</div>
+          <div class="mission-body"><div class="mission-title">Book appointment via app</div><div class="mission-desc">Pre-book instead of walk-in</div></div>
+          <div class="check-badge">✓</div>
+        </div>
+        <div class="mission-item done">
+          <div class="mission-ico" style="background:rgba(20,184,166,0.1)">⏰</div>
+          <div class="mission-body"><div class="mission-title">Arrive on time</div><div class="mission-desc">Within 5 min of your slot</div></div>
+          <div class="check-badge">✓</div>
+        </div>
+        <div class="mission-item done" id="checkin-mission">
+          <div class="mission-ico" style="background:rgba(20,184,166,0.1)" id="checkin-ico">📲</div>
+          <div class="mission-body"><div class="mission-title" id="checkin-title">Daily check-in</div><div class="mission-desc" id="checkin-desc">Open app on a clinic day</div></div>
+          <div class="check-badge" id="checkin-status">✓</div>
+        </div>
+        <div class="mission-item">
+          <div class="mission-ico" style="background:rgba(245,158,11,0.1)">💊</div>
+          <div class="mission-body"><div class="mission-title">Collect prescription</div><div class="mission-desc">Collect within 24 hours</div></div>
+          <div class="xp-badge">+40 XP</div>
+        </div>
+        <div class="mission-item">
+          <div class="mission-ico" style="background:rgba(99,102,241,0.1)">⭐</div>
+          <div class="mission-body"><div class="mission-title">Rate your visit</div><div class="mission-desc">Submit feedback</div></div>
+          <div class="xp-badge">+20 XP</div>
+        </div>
+      </div>
+      <p class="section-label" style="margin-top:1rem">Weekly Challenges</p>
+      <div class="card" style="padding:0">
+        <div class="mission-item">
+          <div class="mission-ico" style="background:rgba(99,102,241,0.1)">🔥</div>
+          <div class="mission-body">
+            <div class="mission-title">Check-in every clinic day (Sun–Thu)</div>
+            <div class="mission-desc">5 operating-day check-ins</div>
+            <div style="font-size:10px;color:var(--teal-500);margin-top:3px">5/5 complete · Fri & Sat excluded</div>
+            <div class="mini-bar"><div class="mini-fill" style="width:100%;background:var(--purple-400)"></div></div>
+          </div>
+          <div class="xp-badge">+100 XP</div>
+        </div>
+        <div class="mission-item">
+          <div class="mission-ico" style="background:rgba(244,63,94,0.08)">🏅</div>
+          <div class="mission-body">
+            <div class="mission-title">Zero no-shows this week</div>
+            <div class="mission-desc">Attend all booked appointments</div>
+            <div style="font-size:10px;color:var(--teal-500);margin-top:3px">On track!</div>
+            <div class="mini-bar"><div class="mini-fill" style="width:100%;background:var(--teal-400)"></div></div>
+          </div>
+          <div class="xp-badge">+80 XP</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── BADGES ─── -->
+    <div id="page-badges" class="page">
+      <h2 class="page-title">Achievements</h2>
+      <div class="card card-glass" style="display:flex;gap:12px;align-items:center;margin-bottom:1rem">
+        <div style="font-size:36px">🏆</div>
+        <div><div style="font-size:14px;font-weight:700">8 badges earned</div><div style="font-size:12px;color:var(--text2)">4 more to unlock priority queue access</div></div>
+      </div>
+      <p class="section-label">Earned</p>
+      <div class="badges-grid">
+        <div class="badge-card" onclick="showToast('🌅 Early Bird — Joined queue before 8:30 AM')"><div class="badge-emoji">🌅</div><div class="badge-name">Early Bird</div><div class="badge-xp">+30 XP</div></div>
+        <div class="badge-card" onclick="showToast('🔥 Streak x5 — 5 clinic-day check-ins in a row')"><div class="badge-emoji">🔥</div><div class="badge-name">Streak x5</div><div class="badge-xp">+50 XP</div></div>
+        <div class="badge-card" onclick="showToast('✅ No Show-Free — Zero missed appts this month')"><div class="badge-emoji">✅</div><div class="badge-name">No Show-Free</div><div class="badge-xp">+40 XP</div></div>
+        <div class="badge-card" onclick="showToast('📅 Planner — Booked 3 appointments via app')"><div class="badge-emoji">📅</div><div class="badge-name">Planner</div><div class="badge-xp">+30 XP</div></div>
+        <div class="badge-card" onclick="showToast('⭐ Reviewer — Submitted 5 visit feedbacks')"><div class="badge-emoji">⭐</div><div class="badge-name">Reviewer</div><div class="badge-xp">+20 XP</div></div>
+        <div class="badge-card" onclick="showToast('💊 Med Collector — Collected prescriptions on time 3x')"><div class="badge-emoji">💊</div><div class="badge-name">Med Collector</div><div class="badge-xp">+40 XP</div></div>
+        <div class="badge-card" onclick="showToast('🎯 Mission Pro — Completed 10 daily missions')"><div class="badge-emoji">🎯</div><div class="badge-name">Mission Pro</div><div class="badge-xp">+60 XP</div></div>
+        <div class="badge-card" onclick="showToast('🚀 Quick Responder — Arrived within 2 min of call')"><div class="badge-emoji">🚀</div><div class="badge-name">Quick Responder</div><div class="badge-xp">+30 XP</div></div>
+      </div>
+      <p class="section-label" style="margin-top:1rem">Locked</p>
+      <div class="badges-grid">
+        <div class="badge-card locked"><div class="badge-emoji">👑</div><div class="badge-name">Health Hero</div><div class="badge-xp" style="color:var(--text3)">Reach Lv.10</div></div>
+        <div class="badge-card locked"><div class="badge-emoji">💫</div><div class="badge-name">Streak x20</div><div class="badge-xp" style="color:var(--text3)">20 clinic days</div></div>
+        <div class="badge-card locked"><div class="badge-emoji">🎖️</div><div class="badge-name">Priority Pass</div><div class="badge-xp" style="color:var(--text3)">12 badges</div></div>
+        <div class="badge-card locked"><div class="badge-emoji">🏅</div><div class="badge-name">Top Reviewer</div><div class="badge-xp" style="color:var(--text3)">20 feedbacks</div></div>
+      </div>
+    </div>
+
+    <!-- ─── NOTIFICATIONS ─── -->
+    <div id="page-notifications" class="page">
+      <h2 class="page-title">Notifications</h2>
+      <div class="card" style="padding:0">
+        <div class="notif-item">
+          <div class="notif-indicator"></div>
+          <div><div class="notif-text">🔔 <strong>You're next!</strong> Doctor is ready — head to Room 3 now.</div><div class="notif-time">Just now</div></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-indicator"></div>
+          <div><div class="notif-text">⚡ +50 XP added for booking appointment via app.</div><div class="notif-time">8 minutes ago</div></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-indicator read"></div>
+          <div><div class="notif-text">🏅 Badge unlocked: <strong>Early Bird</strong>! +30 XP.</div><div class="notif-time">Yesterday, 8:12 AM</div></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-indicator read"></div>
+          <div><div class="notif-text">💊 Your prescription is ready to collect at the pharmacy.</div><div class="notif-time">Yesterday, 11:30 AM</div></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-indicator read"></div>
+          <div><div class="notif-text">📅 Appointment reminder: Tomorrow at 10:00 AM with Dr. Amirah Hassan.</div><div class="notif-time">2 days ago</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PROFILE ─── -->
+    <div id="page-profile" class="page">
+      <div class="profile-hero">
+        <div class="profile-av">AH</div>
+        <div class="profile-name">Ahmad Haziq</div>
+        <div class="profile-role">UMK Student · Matrix: S12345</div>
+        <div class="profile-campus-tag" onclick="openModal('campus-modal')">📍 <span id="profile-campus">UMK Kampus Kota</span> · Change</div>
+      </div>
+      <div class="card">
+        <div class="level-bar-wrap">
+          <div class="level-labels"><span>Level 7 — Health Hero</span><span>680 / 1000 XP</span></div>
+          <div class="level-bar"><div class="level-fill" style="width:68%"></div></div>
+        </div>
+        <div class="profile-stats">
+          <div class="pstat"><div class="pstat-val">680</div><div class="pstat-lbl">Total XP</div></div>
+          <div class="pstat"><div class="pstat-val">8</div><div class="pstat-lbl">Badges</div></div>
+          <div class="pstat"><div class="pstat-val">5🔥</div><div class="pstat-lbl">Streak</div></div>
+        </div>
+      </div>
+      <p class="section-label">Campus Leaderboard — April 2026</p>
+      <div class="lb-list">
+        <div class="lb-row"><span class="lb-rank gold">1</span><div class="lb-av" style="background:#FEF9C3;color:#92400E">NR</div><span class="lb-name">Nur Rina</span><span class="lb-pts">920 XP</span><span>👑</span></div>
+        <div class="lb-row"><span class="lb-rank silver">2</span><div class="lb-av" style="background:#DCFCE7;color:#14532D">FH</div><span class="lb-name">Farid Hakim</span><span class="lb-pts">810 XP</span></div>
+        <div class="lb-row"><span class="lb-rank bronze">3</span><div class="lb-av" style="background:#FEE2E2;color:#7F1D1D">ZA</div><span class="lb-name">Zara Ain</span><span class="lb-pts">760 XP</span></div>
+        <div class="lb-row"><span class="lb-rank">5</span><div class="lb-av" style="background:var(--surface2);color:var(--text3)">RI</div><span class="lb-name">Razif Idris</span><span class="lb-pts">690 XP</span></div>
+        <div class="lb-row me"><span class="lb-rank" style="color:var(--indigo-500)">7</span><div class="lb-av" style="background:var(--purple-100);color:var(--purple-700)">AH</div><span class="lb-name" style="color:var(--indigo-600);font-weight:700">You · Ahmad Haziq</span><span class="lb-pts" style="color:var(--indigo-600)">680 XP</span></div>
+      </div>
+      <div class="card" style="margin-top:1rem;text-align:center;background:linear-gradient(135deg,var(--blue-50),var(--purple-50))">
+        <p style="font-size:13px;color:var(--text2)">Top 3 monthly → <strong style="color:var(--indigo-600)">Priority Queue Access 🎖️</strong></p>
+        <p style="font-size:12px;color:var(--text3);margin-top:4px">Need 30 more XP to reach rank 6</p>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:1rem">
+        <button class="btn-outline" style="flex:1" onclick="openModal('qr-modal')">📷 My QR Code</button>
+        <button class="btn-danger" style="flex:1" onclick="doLogout()">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- ─── PRESCRIPTIONS (accessible via quick action) ─── -->
+    <div id="page-prescriptions" class="page">
+      <h2 class="page-title">Prescriptions</h2>
+      <p class="section-label">Ready to Collect</p>
+      <div class="card">
+        <div class="rx-item">
+          <div class="rx-name">Paracetamol 500mg</div>
+          <div class="rx-meta">6 Apr 2026 · Dr. Amirah Hassan · 10 tablets</div>
+          <div class="rx-meta">Take 1 tablet every 6 hours as needed</div>
+          <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
+            <span class="chip chip-green">Ready</span>
+            <button class="rx-collect" onclick="collectRx(this)">Mark Collected (+40 XP)</button>
+          </div>
+        </div>
+        <div class="rx-item">
+          <div class="rx-name">Cetirizine 10mg</div>
+          <div class="rx-meta">6 Apr 2026 · Dr. Amirah Hassan · 7 tablets</div>
+          <div class="rx-meta">Take 1 tablet at night</div>
+          <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
+            <span class="chip chip-green">Ready</span>
+            <button class="rx-collect" onclick="collectRx(this)">Mark Collected (+40 XP)</button>
+          </div>
+        </div>
+      </div>
+      <p class="section-label">Past</p>
+      <div class="card">
+        <div class="rx-item"><div class="rx-name">Amoxicillin 250mg</div><div class="rx-meta">28 Mar 2026 · Collected ✓</div><div class="rx-done">Collected on time · +40 XP earned</div></div>
+        <div class="rx-item" style="border:none;padding-bottom:0"><div class="rx-name">Ibuprofen 200mg</div><div class="rx-meta">15 Mar 2026 · Collected ✓</div><div class="rx-done">Collected on time · +40 XP earned</div></div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="goPage('home',this)"><span class="nav-icon">🏠</span>Home</button>
+    <button class="nav-btn" onclick="goPage('queue',this)"><span class="nav-icon">🏥</span>Queue</button>
+    <button class="nav-btn" onclick="goPage('appointments',this)"><span class="nav-icon">📅</span>Appts</button>
+    <button class="nav-btn" onclick="goPage('missions',this)"><span class="nav-icon">🎯</span>Missions</button>
+    <button class="nav-btn" onclick="goPage('profile',this)"><span class="nav-icon">👤</span>Profile</button>
+  </nav>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 5: ADMIN DASHBOARD (DARK MODE)
+══════════════════════════════════════════════════ -->
+<div id="screen-admin" class="screen">
+  <!-- Sidebar -->
+  <div class="admin-sidebar">
+    <div class="admin-logo">
+      <svg width="28" height="28" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="18" cy="18" r="17" fill="rgba(99,102,241,0.15)" stroke="rgba(129,140,248,0.3)" stroke-width="1"/>
+        <path d="M18 5 L30 10 L30 22 Q30 30 18 33 Q6 30 6 22 L6 10 Z" fill="url(#lg1)" opacity="0.9"/>
+        <text x="18" y="23" font-family="sans-serif" font-size="8" font-weight="900" fill="white" text-anchor="middle">UMK</text>
+      </svg>
+      <div>
+        <div class="admin-logo-text">MedQueue</div>
+        <div class="admin-logo-badge">ADMIN</div>
+      </div>
+    </div>
+
+    <select class="admin-campus-select" id="admin-campus-sel" onchange="adminChangeCampus(this.value)">
+      <option value="kota">📍 UMK Kampus Kota</option>
+      <option value="bachok">📍 UMK Bachok</option>
+      <option value="jeli">📍 UMK Kampus Jeli</option>
+    </select>
+
+    <div class="admin-nav">
+      <button class="admin-nav-item active" onclick="adminPage('overview',this)"><span class="admin-nav-icon">📊</span>Overview</button>
+      <button class="admin-nav-item" onclick="adminPage('queue',this)"><span class="admin-nav-icon">🏥</span>Queue Mgmt</button>
+      <button class="admin-nav-item" onclick="adminPage('analytics',this)"><span class="admin-nav-icon">📈</span>Analytics</button>
+      <button class="admin-nav-item" onclick="adminPage('heatmap',this)"><span class="admin-nav-icon">🗺️</span>Heatmap</button>
+      <button class="admin-nav-item" onclick="adminPage('patients',this)"><span class="admin-nav-icon">👥</span>Patients</button>
+    </div>
+
+    <div class="admin-logout">
+      <button class="admin-nav-item" onclick="doLogout()" style="color:rgba(251,113,133,0.7)"><span class="admin-nav-icon">🚪</span>Logout</button>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="admin-main">
+
+    <!-- ── OVERVIEW ── -->
+    <div id="admin-overview" class="admin-page active">
+      <div class="admin-topbar">
+        <div>
+          <div class="admin-page-title">Overview Dashboard</div>
+          <div style="font-size:12px;color:var(--dark-text3);margin-top:2px" id="admin-subtitle">UMK Kampus Kota · Monday, 6 Apr 2026</div>
+        </div>
+        <div class="admin-topbar-right">
+          <div class="admin-live-badge"><div class="live-dot"></div>LIVE</div>
+          <button onclick="doLogout()" style="background:rgba(255,255,255,0.05);border:1px solid var(--dark-border);border-radius:8px;padding:6px 14px;color:var(--dark-text2);font-size:12px;cursor:pointer;font-family:inherit">← Patient App</button>
+        </div>
+      </div>
+
+      <div class="admin-stats-grid">
+        <div class="admin-stat-card blue">
+          <div class="admin-stat-label">Patients Today</div>
+          <div class="admin-stat-val" id="stat-patients">42</div>
+          <div class="admin-stat-trend trend-up">↑ 12% vs yesterday</div>
+        </div>
+        <div class="admin-stat-card purple">
+          <div class="admin-stat-label">In Queue Now</div>
+          <div class="admin-stat-val" id="stat-queue">17</div>
+          <div class="admin-stat-trend trend-up">↑ 3 from 1hr ago</div>
+        </div>
+        <div class="admin-stat-card teal">
+          <div class="admin-stat-label">Avg Wait (min)</div>
+          <div class="admin-stat-val" id="stat-wait">9</div>
+          <div class="admin-stat-trend trend-down">↓ 4 min vs last week</div>
+        </div>
+        <div class="admin-stat-card amber">
+          <div class="admin-stat-label">Show-up Rate</div>
+          <div class="admin-stat-val">94%</div>
+          <div class="admin-stat-trend trend-up">↑ 8% since launch</div>
+        </div>
+      </div>
+
+      <div class="admin-grid-3">
+        <div class="admin-card">
+          <div class="admin-card-title">Patients Per Hour <span class="admin-card-sub">Today</span></div>
+          <div class="chart-wrap"><canvas id="chart-hourly"></canvas></div>
+        </div>
+        <div class="admin-card">
+          <div class="admin-card-title">Priority Mix <span class="admin-card-sub">Live</span></div>
+          <div class="chart-wrap" style="display:flex;align-items:center;justify-content:center"><canvas id="chart-priority" style="max-width:180px;max-height:180px"></canvas></div>
+        </div>
+      </div>
+
+      <div class="admin-grid-2">
+        <div class="admin-card">
+          <div class="admin-card-title">Weekly Trend <span class="admin-card-sub">Patients / Day</span></div>
+          <div class="chart-wrap"><canvas id="chart-weekly"></canvas></div>
+        </div>
+        <div class="admin-card">
+          <div class="admin-card-title">Gamification KPIs</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;color:var(--dark-text2)">App adoption</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="width:80px;height:6px;background:var(--dark-bg2);border-radius:3px;overflow:hidden"><div style="width:78%;height:100%;background:linear-gradient(90deg,#818CF8,#A78BFA);border-radius:3px"></div></div>
+                <span style="font-size:12px;font-weight:700;color:#818CF8">78%</span>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;color:var(--dark-text2)">Avg XP/user</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="width:80px;height:6px;background:var(--dark-bg2);border-radius:3px;overflow:hidden"><div style="width:55%;height:100%;background:linear-gradient(90deg,#60A5FA,#818CF8);border-radius:3px"></div></div>
+                <span style="font-size:12px;font-weight:700;color:#60A5FA">542</span>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;color:var(--dark-text2)">Missions today</span>
+              <span style="font-size:12px;font-weight:700;color:#2DD4BF">134</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;color:var(--dark-text2)">No-show reduction</span>
+              <span style="font-size:12px;font-weight:700;color:#34D399">−38%</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;color:var(--dark-text2)">QR check-ins</span>
+              <span style="font-size:12px;font-weight:700;color:#FBBF24">61%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── QUEUE MANAGEMENT ── -->
+    <div id="admin-queue" class="admin-page">
+      <div class="admin-topbar">
+        <div class="admin-page-title">Queue Management</div>
+        <div class="admin-topbar-right">
+          <div class="admin-live-badge"><div class="live-dot"></div>17 IN QUEUE</div>
+          <button onclick="showToast('📢 Next patient called!')" style="background:linear-gradient(135deg,rgba(99,102,241,0.3),rgba(139,92,246,0.2));border:1px solid rgba(99,102,241,0.4);border-radius:8px;padding:8px 16px;color:#A5B4FC;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Call Next →</button>
+        </div>
+      </div>
+
+      <div class="admin-grid-2" style="margin-bottom:1rem">
+        <div class="admin-card" style="background:linear-gradient(135deg,rgba(52,211,153,0.08),rgba(20,184,166,0.05));border-color:rgba(52,211,153,0.2)">
+          <div style="font-size:11px;font-weight:700;color:#34D399;letter-spacing:0.1em;text-transform:uppercase">NOW SERVING</div>
+          <div style="font-size:40px;font-weight:800;color:white;font-family:'JetBrains Mono',monospace;margin-top:4px">A098</div>
+          <div style="font-size:12px;color:var(--dark-text3);margin-top:4px">Siti Norzahra · General Consultation</div>
+        </div>
+        <div class="admin-card">
+          <div style="font-size:11px;font-weight:700;color:var(--dark-text3);letter-spacing:0.1em;text-transform:uppercase">QUEUE HEALTH</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+            <div style="text-align:center"><div style="font-size:22px;font-weight:800;color:#A5B4FC">9m</div><div style="font-size:10px;color:var(--dark-text3)">Avg wait</div></div>
+            <div style="text-align:center"><div style="font-size:22px;font-weight:800;color:#34D399">17</div><div style="font-size:10px;color:var(--dark-text3)">In queue</div></div>
+            <div style="text-align:center"><div style="font-size:22px;font-weight:800;color:#FBBF24">2</div><div style="font-size:10px;color:var(--dark-text3)">Priority</div></div>
+            <div style="text-align:center"><div style="font-size:22px;font-weight:800;color:#FB7185">1</div><div style="font-size:10px;color:var(--dark-text3)">Emergency</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-card-title">Live Queue List</div>
+        <table class="queue-table">
+          <thead>
+            <tr><th>No.</th><th>Patient</th><th>Type</th><th>Priority</th><th>Wait</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="queue-tbody">
+            <tr>
+              <td class="mono" style="color:#34D399;font-weight:700">A098</td>
+              <td>Siti Norzahra</td>
+              <td style="color:var(--dark-text2)">General</td>
+              <td><span class="priority-badge priority-normal">Normal</span></td>
+              <td style="color:var(--dark-text2)">Now</td>
+              <td><button class="admin-action-btn ab-call" style="background:rgba(52,211,153,0.15);color:#34D399">In Room ✓</button></td>
+            </tr>
+            <tr>
+              <td class="mono">A099</td>
+              <td>Mohd Faris</td>
+              <td style="color:var(--dark-text2)">Fever / MC</td>
+              <td><span class="priority-badge priority-normal">Normal</span></td>
+              <td style="color:var(--dark-text2)">~3m</td>
+              <td style="display:flex;gap:4px"><button class="admin-action-btn ab-call" onclick="showToast('📢 Calling A099...')">Call</button><button class="admin-action-btn ab-skip" onclick="showToast('⏭️ A099 skipped')">Skip</button></td>
+            </tr>
+            <tr>
+              <td class="mono">A100</td>
+              <td>Nurul Hazwani</td>
+              <td style="color:var(--dark-text2)">BP Check</td>
+              <td><span class="priority-badge priority-moderate">Moderate</span></td>
+              <td style="color:var(--dark-text2)">~6m</td>
+              <td style="display:flex;gap:4px"><button class="admin-action-btn ab-call" onclick="showToast('📢 Calling A100...')">Call</button><button class="admin-action-btn ab-skip" onclick="showToast('⏭️ A100 skipped')">Skip</button></td>
+            </tr>
+            <tr>
+              <td class="mono">A101</td>
+              <td>Ahmad Haziq</td>
+              <td style="color:var(--dark-text2)">General</td>
+              <td><span class="priority-badge priority-normal">Normal</span></td>
+              <td style="color:var(--dark-text2)">~9m</td>
+              <td style="display:flex;gap:4px"><button class="admin-action-btn ab-call" onclick="showToast('📢 Calling A101...')">Call</button><button class="admin-action-btn ab-skip">Skip</button><button class="admin-action-btn ab-priority" onclick="showToast('🚨 A101 escalated to Emergency')">⚡</button></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:#FB7185;font-weight:700">A102</td>
+              <td>Aiman Syafiq</td>
+              <td style="color:var(--dark-text2)">Eye Check</td>
+              <td><span class="priority-badge priority-emergency">🚨 Emergency</span></td>
+              <td style="color:#FB7185;font-weight:700">Bypass</td>
+              <td><button class="admin-action-btn ab-call" style="background:rgba(244,63,94,0.2);color:#FB7185" onclick="showToast('🚨 Emergency A102 called immediately')">Call NOW</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── ANALYTICS ── -->
+    <div id="admin-analytics" class="admin-page">
+      <div class="admin-topbar"><div class="admin-page-title">Analytics</div></div>
+      <div class="admin-stats-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="admin-stat-card blue"><div class="admin-stat-label">Peak Hour</div><div class="admin-stat-val" style="font-size:22px">10–11 AM</div><div class="admin-stat-trend trend-neutral">Historically busiest</div></div>
+        <div class="admin-stat-card purple"><div class="admin-stat-label">Best Visit Time</div><div class="admin-stat-val" style="font-size:22px">8–9 AM</div><div class="admin-stat-trend trend-up">Lowest wait</div></div>
+        <div class="admin-stat-card teal"><div class="admin-stat-label">Daily Avg (Month)</div><div class="admin-stat-val">38</div><div class="admin-stat-trend trend-up">↑ 14% from Mar</div></div>
+      </div>
+      <div class="admin-card" style="margin-bottom:1.5rem">
+        <div class="admin-card-title">Hourly Patient Flow — Today <span class="admin-card-sub">Live updating</span></div>
+        <div style="height:240px"><canvas id="chart-analytics-hourly"></canvas></div>
+      </div>
+      <div class="admin-grid-2">
+        <div class="admin-card">
+          <div class="admin-card-title">30-Day Trend</div>
+          <div style="height:180px"><canvas id="chart-monthly"></canvas></div>
+        </div>
+        <div class="admin-card">
+          <div class="admin-card-title">Wait Time Distribution</div>
+          <div style="height:180px"><canvas id="chart-waitdist"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HEATMAP ── -->
+    <div id="admin-heatmap" class="admin-page">
+      <div class="admin-topbar"><div class="admin-page-title">Queue Heatmap</div></div>
+      <div class="admin-card">
+        <div class="admin-card-title" style="margin-bottom:1.25rem">Clinic Congestion — Hourly × Day <span class="admin-card-sub">Current week</span></div>
+        <div class="heatmap-grid" id="heatmap-grid"></div>
+        <div class="heatmap-legend">
+          <div class="legend-dot" style="background:rgba(99,102,241,0.12)"></div><span>Closed / No data</span>
+          <div class="legend-dot" style="background:rgba(52,211,153,0.3);margin-left:8px"></div><span>Low</span>
+          <div class="legend-dot" style="background:rgba(251,191,36,0.4);margin-left:8px"></div><span>Moderate</span>
+          <div class="legend-dot" style="background:rgba(244,63,94,0.45);margin-left:8px"></div><span>High</span>
+        </div>
+      </div>
+      <div class="admin-card" style="margin-top:1rem">
+        <div class="admin-card-title">Smart Queue Prediction — Next 7 Days</div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px">
+          <div style="text-align:center;padding:12px 8px;background:rgba(52,211,153,0.08);border-radius:10px;border:1px solid rgba(52,211,153,0.2)"><div style="font-size:11px;font-weight:700;color:#34D399;letter-spacing:0.06em">SUN</div><div style="font-size:20px;font-weight:800;color:white;margin-top:6px">Low</div><div style="font-size:10px;color:var(--dark-text3);margin-top:2px">~22 pts</div></div>
+          <div style="text-align:center;padding:12px 8px;background:rgba(251,191,36,0.08);border-radius:10px;border:1px solid rgba(251,191,36,0.2)"><div style="font-size:11px;font-weight:700;color:#FBBF24;letter-spacing:0.06em">MON</div><div style="font-size:20px;font-weight:800;color:white;margin-top:6px">High</div><div style="font-size:10px;color:var(--dark-text3);margin-top:2px">~51 pts</div></div>
+          <div style="text-align:center;padding:12px 8px;background:rgba(99,102,241,0.08);border-radius:10px;border:1px solid var(--dark-border)"><div style="font-size:11px;font-weight:700;color:#A5B4FC;letter-spacing:0.06em">TUE</div><div style="font-size:20px;font-weight:800;color:white;margin-top:6px">Mid</div><div style="font-size:10px;color:var(--dark-text3);margin-top:2px">~38 pts</div></div>
+          <div style="text-align:center;padding:12px 8px;background:rgba(99,102,241,0.08);border-radius:10px;border:1px solid var(--dark-border)"><div style="font-size:11px;font-weight:700;color:#A5B4FC;letter-spacing:0.06em">WED</div><div style="font-size:20px;font-weight:800;color:white;margin-top:6px">Mid</div><div style="font-size:10px;color:var(--dark-text3);margin-top:2px">~35 pts</div></div>
+          <div style="text-align:center;padding:12px 8px;background:rgba(52,211,153,0.08);border-radius:10px;border:1px solid rgba(52,211,153,0.2)"><div style="font-size:11px;font-weight:700;color:#34D399;letter-spacing:0.06em">THU</div><div style="font-size:20px;font-weight:800;color:white;margin-top:6px">Low</div><div style="font-size:10px;color:var(--dark-text3);margin-top:2px">~28 pts</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PATIENTS ── -->
+    <div id="admin-patients" class="admin-page">
+      <div class="admin-topbar">
+        <div class="admin-page-title">Patient Records</div>
+        <div class="admin-topbar-right">
+          <input type="text" placeholder="Search patient..." style="background:var(--dark-surface2);border:1px solid var(--dark-border);border-radius:8px;padding:7px 12px;color:var(--dark-text);font-size:13px;outline:none;font-family:inherit">
+        </div>
+      </div>
+      <div class="admin-card">
+        <table class="queue-table" style="width:100%">
+          <thead><tr><th>Name</th><th>Matrix</th><th>Visits</th><th>Last Visit</th><th>XP</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Ahmad Haziq</td><td class="mono" style="color:var(--dark-text2)">S12345</td><td>8</td><td style="color:var(--dark-text2)">6 Apr 2026</td><td style="color:#A5B4FC;font-weight:700">680</td><td><span class="priority-badge priority-normal">Active</span></td></tr>
+            <tr><td>Nur Rina</td><td class="mono" style="color:var(--dark-text2)">S11802</td><td>14</td><td style="color:var(--dark-text2)">5 Apr 2026</td><td style="color:#FBBF24;font-weight:700">920</td><td><span class="priority-badge" style="background:rgba(251,191,36,0.15);color:#FBBF24">Top XP</span></td></tr>
+            <tr><td>Siti Norzahra</td><td class="mono" style="color:var(--dark-text2)">S22104</td><td>5</td><td style="color:var(--dark-text2)">6 Apr 2026</td><td style="color:#A5B4FC;font-weight:700">410</td><td><span class="priority-badge priority-normal">Active</span></td></tr>
+            <tr><td>Aiman Syafiq</td><td class="mono" style="color:var(--dark-text2)">S18934</td><td>2</td><td style="color:var(--dark-text2)">6 Apr 2026</td><td style="color:#FB7185;font-weight:700">Emergency</td><td><span class="priority-badge priority-emergency">🚨 Priority</span></td></tr>
+            <tr><td>Farid Hakim</td><td class="mono" style="color:var(--dark-text2)">S09821</td><td>11</td><td style="color:var(--dark-text2)">4 Apr 2026</td><td style="color:#A5B4FC;font-weight:700">810</td><td><span class="priority-badge priority-normal">Active</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /admin-main -->
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MODALS
+══════════════════════════════════════════════════ -->
+
+<!-- Campus modal -->
+<div class="modal-overlay" id="campus-modal" onclick="closeModal('campus-modal',event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Change Campus</div>
+    <div class="modal-sub">Your campus determines clinic queue and available doctors.</div>
+    <div class="modal-campus-list">
+      <div class="modal-campus-item selected" id="mci-kota" onclick="changeCampus('kota')">
+        <span class="modal-campus-icon">🏙️</span>
+        <div><div class="modal-campus-name">UMK Kampus Kota</div><div class="modal-campus-loc">Jalan Kulim, Kota Bharu</div></div>
+        <div class="modal-check" id="mck-kota">✓</div>
+      </div>
+      <div class="modal-campus-item" id="mci-bachok" onclick="changeCampus('bachok')">
+        <span class="modal-campus-icon">🌊</span>
+        <div><div class="modal-campus-name">UMK Bachok</div><div class="modal-campus-loc">Kampus Bachok, Kelantan</div></div>
+        <div class="modal-check" id="mck-bachok"></div>
+      </div>
+      <div class="modal-campus-item" id="mci-jeli" onclick="changeCampus('jeli')">
+        <span class="modal-campus-icon">🌿</span>
+        <div><div class="modal-campus-name">UMK Kampus Jeli</div><div class="modal-campus-loc">Jeli, Kelantan</div></div>
+        <div class="modal-check" id="mck-jeli"></div>
+      </div>
+    </div>
+    <button class="btn-primary full" onclick="closeModal('campus-modal')">Confirm</button>
+  </div>
+</div>
+
+<!-- Book appointment modal -->
+<div class="modal-overlay" id="book-modal" onclick="closeModal('book-modal',event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Book Appointment</div>
+    <div class="field-light"><label>Consultation Type</label><select><option>General Consultation</option><option>Fever / MC</option><option>Blood Test</option><option>Follow-up</option><option>Mental Health Support</option></select></div>
+    <div class="field-light"><label>Doctor</label><select><option>Dr. Amirah Hassan</option><option>Dr. Rizal Mahmud</option><option>Dr. Khairunisa Ramli</option></select></div>
+    <div class="field-light"><label>Date</label><input type="date" value="2026-04-10"></div>
+    <div class="field-light">
+      <label>Time Slot</label>
+      <div class="time-slots">
+        <button class="slot selected">9:00 AM</button>
+        <button class="slot" onclick="pickSlot(this)">9:30 AM</button>
+        <button class="slot" onclick="pickSlot(this)">10:00 AM</button>
+        <button class="slot taken">10:30 AM</button>
+        <button class="slot" onclick="pickSlot(this)">11:00 AM</button>
+        <button class="slot" onclick="pickSlot(this)">2:00 PM</button>
+        <button class="slot taken">2:30 PM</button>
+        <button class="slot" onclick="pickSlot(this)">3:00 PM</button>
+        <button class="slot" onclick="pickSlot(this)">3:30 PM</button>
+      </div>
+    </div>
+    <div class="field-light"><label>Notes (optional)</label><input type="text" placeholder="Describe symptoms briefly..."></div>
+    <button class="btn-primary full" style="margin-top:0.5rem" onclick="bookAppt()">Confirm Booking · +50 XP</button>
+  </div>
+</div>
+
+<!-- QR modal -->
+<div class="modal-overlay" id="qr-modal" onclick="closeModal('qr-modal',event)">
+  <div class="modal" style="text-align:center">
+    <div class="modal-handle"></div>
+    <div class="modal-title">QR Check-In</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem">Show this QR code at the clinic counter or scan the clinic's QR to join the queue instantly.</p>
+    <div class="qr-placeholder">
+      <div class="qr-icon">⬛</div>
+      <p>Ahmad Haziq · S12345</p>
+    </div>
+    <p style="font-size:11px;color:var(--text3)">QR refreshes every 5 minutes for security</p>
+    <div style="margin-top:1rem;display:flex;gap:8px">
+      <button class="btn-outline" style="flex:1" onclick="showToast('📋 QR saved to gallery')">Save QR</button>
+      <button class="btn-primary" style="flex:1" onclick="showToast('📷 Camera opened for scanning')">Scan Clinic QR</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-popup" id="toast"></div>
+
+<!-- ══════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════ -->
+<script>
+// ─── STATE
+const CAMPUSES = {
+  kota:   { short: 'Kota',   full: 'UMK Kampus Kota',  icon: '🏙️' },
+  bachok: { short: 'Bachok', full: 'UMK Bachok',        icon: '🌊' },
+  jeli:   { short: 'Jeli',   full: 'UMK Kampus Jeli',  icon: '🌿' },
+};
+let selectedCampus = null;
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAYS_S = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// ─── CAMPUS SELECT (Splash)
+function selectCampus(key, el) {
+  selectedCampus = key;
+  document.querySelectorAll('.campus-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('btn-continue').disabled = false;
+}
+function goToLogin() {
+  if (!selectedCampus) return;
+  document.getElementById('login-campus-sub').textContent = CAMPUSES[selectedCampus].full;
+  goScreen('screen-login');
+}
+
+// ─── SCREEN NAV
+function goScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ─── ROLE TABS
+function setRoleTab(role, el) {
+  document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['student','staff','admin'].forEach(r => {
+    document.getElementById('form-'+r).style.display = r===role ? 'block' : 'none';
+  });
+}
+
+// ─── LOGIN / LOGOUT
+function doLogin(role) {
+  if (!selectedCampus) selectedCampus = 'kota';
+  const c = CAMPUSES[selectedCampus];
+  if (role === 'admin') {
+    document.getElementById('admin-subtitle').textContent = c.full + ' · ' + DAYS[new Date().getDay()] + ', ' + new Date().getDate() + ' ' + MONTHS[new Date().getMonth()] + ' ' + new Date().getFullYear();
+    goScreen('screen-admin');
+    initAdminCharts();
+    buildHeatmap();
+  } else {
+    document.getElementById('topbar-campus').textContent = '📍 ' + c.short;
+    document.getElementById('profile-campus').textContent = c.full;
+    syncCampusModal(selectedCampus);
+    goScreen('screen-app');
+    buildStreakCard();
+    applyDayRules();
+    startQueueSim();
+    goPage('home');
+  }
+}
+function doLogout() {
+  stopSim();
+  goScreen('screen-splash');
+}
+
+// ─── FORGOT PASSWORD
+function doForgotPassword() {
+  const email = document.getElementById('forgot-email').value || 'your.email@umk.edu.my';
+  document.getElementById('forgot-email-display').textContent = email;
+  document.getElementById('forgot-form').style.display = 'none';
+  document.getElementById('forgot-success').style.display = 'block';
+}
+
+// ─── PAGE NAV (Patient App)
+function goPage(id, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const t = document.getElementById('page-'+id);
+  if (t) t.classList.add('active');
+  if (navEl) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    navEl.classList.add('active');
+  } else {
+    const map = {home:0,queue:1,appointments:2,missions:3,profile:4,badges:4,prescriptions:4,notifications:4};
+    const idx = map[id];
+    if (idx !== undefined) document.querySelectorAll('.nav-btn').forEach((b,i) => b.classList.toggle('active',i===idx));
+  }
+  window.scrollTo(0,0);
+}
+
+// ─── ADMIN PAGE NAV
+function adminPage(id, el) {
+  document.querySelectorAll('.admin-page').forEach(p => p.classList.remove('active'));
+  document.getElementById('admin-'+id).classList.add('active');
+  document.querySelectorAll('.admin-nav-item').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ─── CAMPUS MODAL / CHANGE
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id, e) {
+  if (!e || e.target === document.getElementById(id)) document.getElementById(id).classList.remove('open');
+}
+function changeCampus(key) {
+  selectedCampus = key;
+  syncCampusModal(key);
+  const c = CAMPUSES[key];
+  document.getElementById('topbar-campus').textContent = '📍 ' + c.short;
+  document.getElementById('profile-campus').textContent = c.full;
+  showToast('📍 Switched to ' + c.full);
+}
+function syncCampusModal(key) {
+  ['kota','bachok','jeli'].forEach(k => {
+    document.getElementById('mci-'+k).classList.toggle('selected', k===key);
+    document.getElementById('mck-'+k).textContent = k===key ? '✓' : '';
+  });
+}
+function adminChangeCampus(val) {
+  const c = CAMPUSES[val] || CAMPUSES.kota;
+  document.getElementById('admin-subtitle').textContent = c.full + ' · Live Dashboard';
+  showToast('📍 Admin view: ' + c.full);
+}
+
+// ─── STREAK CARD (Sun=0 … Thu=4 clinic days; Fri=5, Sat=6 weekend)
+function buildStreakCard() {
+  const today = new Date().getDay();
+  const isClinic = today >= 0 && today <= 4;
+  const row = document.getElementById('streak-days');
+  row.innerHTML = '';
+  DAYS_S.forEach((d, i) => {
+    const isWeekend = i === 5 || i === 6;
+    const done = !isWeekend && i < today;
+    const isToday = i === today;
+    const div = document.createElement('div');
+    div.className = 'streak-day' + (isWeekend ? ' off' : '') + (done ? ' done' : '') + (isToday && isClinic ? ' today' : '');
+    div.innerHTML = `<div class="sd-check">${isWeekend ? '—' : (done || (isToday&&isClinic) ? '✓' : '')}</div><span class="sd-lbl">${d}</span>`;
+    row.appendChild(div);
+  });
+  const el = document.getElementById('streak-title');
+  const sub = document.getElementById('streak-sub');
+  if (isClinic) { el.textContent = '🔥 5-Day Streak!'; sub.textContent = 'Check in Sun–Thu to maintain'; }
+  else { el.textContent = '😴 Weekend Break'; sub.textContent = 'Clinic closed Fri & Sat · See you Sunday!'; }
+}
+
+// ─── CLINIC DAY RULES
+function applyDayRules() {
+  const today = new Date().getDay();
+  const isClinic = today >= 0 && today <= 4;
+  document.getElementById('closed-banner').style.display = isClinic ? 'none' : 'flex';
+  const item = document.getElementById('checkin-mission');
+  const ico = document.getElementById('checkin-ico');
+  const title = document.getElementById('checkin-title');
+  const desc = document.getElementById('checkin-desc');
+  const status = document.getElementById('checkin-status');
+  if (isClinic) {
+    item.classList.add('done'); ico.textContent = '📲'; title.textContent = 'Daily check-in';
+    desc.textContent = 'Clinic day — counted! +10 XP'; status.style.display = 'flex';
+  } else {
+    item.classList.remove('done'); ico.textContent = '🔒'; title.textContent = 'Daily check-in (unavailable)';
+    desc.textContent = 'Not available Fri & Sat'; status.style.display = 'none';
+  }
+}
+
+// ─── QUEUE SIMULATION
+let simInterval = null;
+let qNum = 102, serving = 98, totalQ = 17, waitMin = 12;
+function startQueueSim() {
+  simInterval = setInterval(() => {
+    // Simulate queue movement
+    if (Math.random() > 0.5 && serving < qNum - 1) {
+      serving++;
+      totalQ = Math.max(totalQ - 1, qNum - serving);
+      waitMin = Math.max(1, waitMin - 1);
+    }
+    const ahead = qNum - serving - 1;
+    updateQueueUI(ahead);
+
+    // Periodic notifications
+    if (ahead <= 2 && Math.random() > 0.7) {
+      showToast('🔔 You\'re next! Get ready to proceed to the clinic.');
+    }
+
+    // Update admin stats
+    const sp = document.getElementById('stat-patients');
+    const sq = document.getElementById('stat-queue');
+    const sw = document.getElementById('stat-wait');
+    if (sp) sp.textContent = 42 + Math.floor(Math.random()*3);
+    if (sq) sq.textContent = totalQ;
+    if (sw) sw.textContent = waitMin;
+  }, 6000);
+}
+function stopSim() { if (simInterval) { clearInterval(simInterval); simInterval = null; } }
+function updateQueueUI(ahead) {
+  const qEl = document.getElementById('home-queue-num');
+  const subEl = document.getElementById('home-queue-sub');
+  const hmWait = document.getElementById('hm-wait');
+  const hmAhead = document.getElementById('hm-ahead');
+  const hmTotal = document.getElementById('hm-total');
+  const qNumber = document.getElementById('q-number');
+  const qStatus = document.getElementById('q-status');
+  const qmWait = document.getElementById('qm-wait');
+  const qbServing = document.getElementById('qb-serving');
+  const qbTotal = document.getElementById('qb-total');
+  const prog = document.getElementById('q-progress');
+
+  if (qEl) qEl.textContent = 'A' + qNum;
+  if (subEl) subEl.textContent = ahead + ' patients ahead · Est. ' + waitMin + ' min wait';
+  if (hmWait) hmWait.textContent = waitMin + 'm';
+  if (hmAhead) hmAhead.textContent = ahead;
+  if (hmTotal) hmTotal.textContent = totalQ;
+  if (qNumber) qNumber.textContent = 'A' + qNum;
+  if (qStatus) qStatus.textContent = ahead + ' patients ahead of you';
+  if (qmWait) qmWait.textContent = waitMin + 'm';
+  if (qbServing) qbServing.textContent = 'A0' + serving;
+  if (qbTotal) qbTotal.textContent = totalQ;
+  if (prog) prog.style.width = Math.min(95, Math.max(5, (1 - ahead/10)*100)) + '%';
+  const hp = document.getElementById('home-progress');
+  if (hp) hp.style.width = Math.min(95, Math.max(5, (1 - ahead/10)*100)) + '%';
+}
+
+// ─── QUICK INTERACTIONS
+function leaveQueue() {
+  if (confirm('Leave the queue? Your spot will be lost.')) { showToast('👋 Left queue. No XP penalty.'); goPage('home'); }
+}
+function bookAppt() {
+  closeModal('book-modal');
+  showToast('📅 Appointment booked! +50 XP added');
+  setTimeout(() => goPage('appointments'), 700);
+}
+function pickSlot(el) {
+  document.querySelectorAll('.slot').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function collectRx(btn) {
+  btn.textContent = 'Collected ✓';
+  btn.style.cssText += ';background:var(--teal-500);color:white;border-color:transparent';
+  btn.disabled = true;
+  showToast('💊 Prescription collected! +40 XP earned');
+}
+
+// ─── TOAST
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ─── ADMIN CHARTS
+let chartsInit = false;
+function initAdminCharts() {
+  if (chartsInit) return;
+  chartsInit = true;
+
+  const dark = '#0A0B1A';
+  const gridColor = 'rgba(99,102,241,0.08)';
+  const textColor = '#4A5680';
+  const fontFamily = "'Plus Jakarta Sans', sans-serif";
+
+  const baseOpts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: fontFamily, size: 10 } } },
+      y: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: fontFamily, size: 10 } } }
+    }
+  };
+
+  const hours = ['8AM','9AM','10AM','11AM','12PM','1PM','2PM','3PM','4PM','5PM'];
+  const hourData = [8,14,22,19,12,9,17,15,11,6];
+
+  // Hourly chart (overview)
+  new Chart(document.getElementById('chart-hourly'), {
+    type: 'bar',
+    data: {
+      labels: hours,
+      datasets: [{
+        data: hourData,
+        backgroundColor: hourData.map(v => v > 18 ? 'rgba(244,63,94,0.6)' : v > 12 ? 'rgba(251,191,36,0.5)' : 'rgba(99,102,241,0.5)'),
+        borderRadius: 5,
+        borderSkipped: false,
+      }]
+    },
+    options: { ...baseOpts, plugins: { legend: { display: false } } }
+  });
+
+  // Priority donut
+  new Chart(document.getElementById('chart-priority'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Normal', 'Moderate', 'Emergency'],
+      datasets: [{ data: [14, 2, 1], backgroundColor: ['rgba(129,140,248,0.7)', 'rgba(251,191,36,0.7)', 'rgba(244,63,94,0.7)'], borderWidth: 0, borderRadius: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '65%',
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: textColor, font: { family: fontFamily, size: 10 }, boxWidth: 10, padding: 10 } } }
+    }
+  });
+
+  // Weekly
+  const days7 = ['Mon','Tue','Wed','Thu','Fri','Sun (prev)','Mon'];
+  new Chart(document.getElementById('chart-weekly'), {
+    type: 'line',
+    data: {
+      labels: days7,
+      datasets: [{
+        data: [45,38,42,29,5,28,42],
+        borderColor: '#818CF8', backgroundColor: 'rgba(129,140,248,0.08)',
+        borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: '#818CF8', tension: 0.4, fill: true,
+      }]
+    },
+    options: { ...baseOpts }
+  });
+
+  // Analytics hourly (bigger)
+  new Chart(document.getElementById('chart-analytics-hourly'), {
+    type: 'bar',
+    data: {
+      labels: hours,
+      datasets: [
+        { label: 'Today', data: hourData, backgroundColor: 'rgba(99,102,241,0.55)', borderRadius: 5, borderSkipped: false },
+        { label: 'Avg', data: [7,12,20,17,11,8,15,13,10,5], backgroundColor: 'rgba(139,92,246,0.25)', borderRadius: 5, borderSkipped: false },
+      ]
+    },
+    options: { ...baseOpts, plugins: { legend: { display: true, labels: { color: textColor, font: { family: fontFamily, size: 10 }, boxWidth: 10 } } } }
+  });
+
+  // Monthly trend
+  const days30 = Array.from({length:14}, (_,i) => 'D'+(i+1));
+  new Chart(document.getElementById('chart-monthly'), {
+    type: 'line',
+    data: {
+      labels: days30,
+      datasets: [{
+        data: [30,38,35,42,28,40,0,0,32,45,39,41,38,42],
+        borderColor: '#2DD4BF', backgroundColor: 'rgba(45,212,191,0.08)',
+        borderWidth: 2, pointRadius: 3, tension: 0.4, fill: true,
+      }]
+    },
+    options: { ...baseOpts }
+  });
+
+  // Wait time distribution
+  new Chart(document.getElementById('chart-waitdist'), {
+    type: 'bar',
+    data: {
+      labels: ['0-5m','5-10m','10-15m','15-20m','20-30m','30m+'],
+      datasets: [{
+        data: [18,35,28,12,5,2],
+        backgroundColor: ['rgba(52,211,153,0.6)','rgba(52,211,153,0.5)','rgba(251,191,36,0.5)','rgba(251,191,36,0.6)','rgba(244,63,94,0.5)','rgba(244,63,94,0.7)'],
+        borderRadius: 4, borderSkipped: false,
+      }]
+    },
+    options: { ...baseOpts }
+  });
+}
+
+// ─── HEATMAP
+function buildHeatmap() {
+  const grid = document.getElementById('heatmap-grid');
+  if (!grid) return;
+  const cols = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const hoursLabels = ['8AM','10AM','12PM','2PM','4PM'];
+  // 0=closed,1=low,2=med,3=high
+  const data = [
+    [1,3,2,2,1,0,0],
+    [2,3,3,2,2,0,0],
+    [1,2,2,1,1,0,0],
+    [1,2,3,2,1,0,0],
+    [1,1,2,1,1,0,0],
+  ];
+  let html = '<div></div>';
+  cols.forEach(c => { html += `<div class="heatmap-col-label">${c}</div>`; });
+  hoursLabels.forEach((h, ri) => {
+    html += `<div class="heatmap-label">${h}</div>`;
+    data[ri].forEach(v => { html += `<div class="heatmap-cell heat-${v}" title="Traffic level: ${['Closed','Low','Medium','High'][v]}"></div>`; });
+  });
+  grid.innerHTML = html;
+}
+
+// Initial sim values
+updateQueueUI(4);
+</script>
+</body>
+</html>
